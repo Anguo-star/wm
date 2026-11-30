@@ -6,10 +6,11 @@
 
 这条研究线统一在上述 HTML 更新：研究主图、FineART 数据制作、nanoAstra 来源数据清单、快慢思考架构、实验门槛、H800 仿真资源和持久化 Swift 环境。主图已内嵌，HTML 可单文件离线阅读。
 
-当前先审核 20–50 条 FineART FAST 样例，再扩量做 FAST SFT；9B 可用，CPT 保留为可选对照。快慢数据共用轨迹索引和未来证据，慢数据先在同一批轨迹上少量试制。下载由用户自行处理，不以集齐 nanoAstra 来源数据为首轮前置。
+当前已选好 100 条 FineART 候选，先拆解一条确定格式，再逐条审核并扩量做 FAST SFT；9B 可用，CPT 保留为可选对照。快慢数据共用轨迹索引和未来证据，慢数据先在同一批轨迹上少量试制。下载由用户自行处理，不以集齐 nanoAstra 来源数据为首轮前置。
 
 - [快慢数据制作顺序](reports/nanoastra_fineart_semantic_world_model_roadmap.html#data-plan)
 - [来源数据与官方链接](reports/nanoastra_fineart_semantic_world_model_roadmap.html#datasets)
+- [首轮动作协议与机器人使用说明](reports/nanoastra_fineart_semantic_world_model_roadmap.html#robot-interface)
 - [环境与云侧启动](reports/nanoastra_fineart_semantic_world_model_roadmap.html#runtime)
 
 原 Markdown 方案与数据清单仅保留历史链接入口，不再维护第二份方案正文。通用 WorldModel / JEPA / Predictor 调研仍由独立的 `index.html` 维护。

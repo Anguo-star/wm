@@ -36,7 +36,7 @@
 <div class="highlights"><div class="highlight"><div class="num">01</div><div class="txt"><b>统一方案入口</b>研究、数据、工程在此维护</div></div><div class="highlight"><div class="num">06</div><div class="txt"><b>来源数据家族</b>FineART + Honey + 四项扩展</div></div><div class="highlight"><div class="num">G0–4</div><div class="txt"><b>分阶段验证</b>动作 → 预测 → 闭环</div></div></div>
 <section class="section" id="overview" aria-labelledby="overview-title">
 <div class="section-head"><div><div class="overline">00 / CURRENT DIRECTION</div><h2 id="overview-title">LLM 统一操控：从 FAST 到可验证的未来决策</h2><p>当前建议、实施状态与完整研究主图。</p></div></div>
-<div class="wm-decision"><span class="pill teal">当前执行方向</span><h3>先做 FineART 快思考数据，再试制少量慢数据</h3><p>Qwen3.5-9B 可直接作为首轮基座；先建立 FAST SFT 基线，CPT 保留为可选对照。数据处理时共用轨迹索引和证据，先审核 20–50 条 FAST 样例，再决定慢数据格式和联合扩量。</p></div>
+<div class="wm-decision"><span class="pill teal">当前执行方向</span><h3>先做 FineART 快思考数据，再试制少量慢数据</h3><p>Qwen3.5-9B 可直接作为首轮基座；先建立 FAST SFT 基线，CPT 保留为可选对照。数据处理时共用轨迹索引和证据，先从已选 100 条候选中拆解一条并确认 FAST 格式，再逐条审核、试制少量慢数据。</p></div>
 <div class="triple">
 <article class="mini-card"><div class="n">01 / DATA</div><h3>FineART 为首轮主数据</h3><p>四相机真机遥操作与可靠动作。重点检查读取、时序和语义动作转换；不以收齐 nanoAstra 来源为前置。</p><a class="arrowlink" href="#data-plan">查看数据制作步骤 →</a></article>
 <article class="mini-card"><div class="n">02 / REPLAY</div><h3>Honey 可提前准备</h3><p>通用视觉语言能力保持的对照。论文约 155 万条样本与公开全集约 5.81 TB 分开记录；下载由用户处理。</p><a class="arrowlink" href="#datasets">查看官方数据清单 →</a></article>
@@ -49,7 +49,7 @@
 <div class="panel"><div class="wm-document"><h3 id="data-plan-heading-0">建议的执行优先级</h3>
 <p><strong>当前优先级：先合成快思考数据，再做 FAST SFT。</strong> 可用 Qwen3.5-9B，2B/9B 不是研究成立的门槛。下面是数据实施建议，尚未生成正式训练集；CPT 保留为可选对照。</p>
 <h4 id="data-plan-heading-1">首轮为什么先用 SFT，CPT 放在哪里？</h4>
-<p>首轮需要检验的是 <code>当前观测 + 任务 + 已执行历史 → progress + action</code>。建议先用 D1 做 FAST SFT，只监督应输出的 assistant 内容；这样能分别检查格式、动作数值、时序和执行接口。先用基础 CE 建立基线，再比较语义动作、progress、Number Loss 等设计，避免同时改变全部因素。</p>
+<p>首轮需要检验的是 <code>机器人接口说明 + 当前观测/状态 + 任务 + 已执行历史 → 空 think + progress/action</code>。当前处于方案设计阶段，主方案现在就纳入事件分段、关节空间动作段、progress、机器人专用 system prompt、能力保持混合与数值损失；保留固定窗、action-only、CE-only、无 VL 混合等对照来定位收益，不要求先训练旧版再设计这些模块。各模块仍需实现与验证，现有启动器没有自动实现 Number Loss 或能力保持混合。</p>
 <p>nanoAstra 的 <strong>CP-SFT</strong> 指 capability-preserving supervised fine-tuning，仍是监督微调，不是 continued pretraining（CPT）。这里保留 CPT 是我们自己的可选对照，不应把两者混称。<a href="https://arxiv.org/html/2611.29338v1#S2.SS2" rel="noopener noreferrer" target="_blank">论文 §2.2</a></p>
 <p>若 CPT 指继续预训练，它可以用于更大规模的机器人轨迹与领域语义适配，但不自动获得指令跟随和可执行输出。后续用同一底层轨迹另导出按时间顺序组织的 CPT 视图，明确预测目标与 loss mask，再比较 <strong>SFT only vs CPT→SFT</strong>。两组使用同一评测集，记录各自训练数据、token 和算力预算。不能直接将 SFT 的 user 区域全部打开 loss，就视为已经定义好 CPT 实验。</p>
 <h4 id="data-plan-heading-2">快慢数据共用底座，分阶段交付</h4>
@@ -100,8 +100,8 @@
 <li>D3 分支固定同一初态和随机源，分支 ID 绑定同一 split；D4 只有执行后才提供新图像。文本中的 <code>/think</code> / <code>/no_think</code> 是模式约定，导出时还要验证模型模板的实际编码和 loss mask。</li>
 </ul>
 <h4 id="data-plan-heading-4">第一批可审核交付与后续工作</h4>
-<p>先选少量已完整下载的 episode，生成 <strong>20–50 条 FAST 可视化审核样例</strong>，逐条对照当前帧、动作段、原始记录与模型输入/输出，同时保留未来帧索引。通过后再固定 200–500 episodes 的首轮 manifest，导出 episode 隔离的 FAST train/val/test；慢数据先在同源小样本上试制，单独审核，不阻塞 FAST 扩量。需要交付 manifest、schema、质检统计和可复现转换配置，而不只是一个训练 JSONL。</p>
-<p>动作审计继续按 G0 推进；joint→EEF 标定不满足时先研究同平台 joint-relative 表示。H800 上 LIBERO 的 CPU OSMesa smoke test 可并行准备，但不作为离线数据整理的前置条件；执行效果的结论仍需要后续闭环验证。现有持久化 Swift 环境与启动方式见 <a href="#environment-details">环境说明</a>，目前只完成环境、合成样例训练和三条 FineART episode 的抽检，<strong>尚未完成 G0，也未生成正式 FAST/SLOW 数据集</strong>。</p>
+<p>已从完整可读的本地数据选好 <strong>100 条候选（10 类任务、20 个 episode）</strong>，先用 episode 8365 的一条样本理解原始字段并确定接口，暂不批量模型打标。相对动作的逐步差分和固定起点偏移已在这一条 30×14 动作段上验证可精确还原原始数值；这不等于已完成控制器回放。格式确认后再逐条审核并构造 FAST 数据，随后固定 200–500 episodes 的首轮 manifest 与 episode 隔离的 train/val/test。慢数据仍先保留证据，再同源小样本试制；交付应包含 manifest、schema、质检统计和转换配置。</p>
+<p>动作审计继续按 G0 推进；joint→EEF 标定不满足时先研究同平台 joint-relative 表示。H800 上 LIBERO 的 CPU OSMesa smoke test 可并行准备，但不作为离线数据整理的前置条件；执行效果的结论仍需要后续闭环验证。现有持久化 Swift 环境与启动方式见 <a href="#environment-details">环境说明</a>，目前已完成环境与合成样例训练检查，并选择/抽取 20 条 FineART episode 中的 100 个候选时刻，<strong>尚未完成 G0，也未生成正式 FAST/SLOW 数据集</strong>。</p>
 <p><strong>实验成立后</strong>：接入目标机器人仿真的<strong>同起点</strong>双动作干预，建设可重复的 hard-negative 数据和 <code>/think</code> vs <code>/no_think</code> 闭环对照；必要时用 RTX 仿真节点。最后再考虑增量真实纠错数据和 AReaL verified RL。</p>
 <p><strong>暂缓</strong>：在数据和验证链路未建立时贸然扩大训练预算、独立 DINO-WM/MoT/视频生成 WAM、一开始自建大规模场景、把预计成功写成环境 reward。选用 9B 本身不属于暂停项；现有启动器先支持 LoRA，是否全参训练另行评估。</p>
 <h4 id="data-plan-heading-5">首轮是否需要 nanoAstra 的原始数据？</h4>
@@ -114,12 +114,12 @@
 <p><strong>动作链路可复现审计（G0）</strong></p>
 <ol>
 <li><strong>单位 / 语义：</strong> 逐关节核对 <code>[rad / deg]</code>、absolute target vs delta command、gripper 0/1 与尺度；时间戳和相机-机器人同步；控制 frequency，动作 chunk 的时长与 reset 定义。</li>
-<li><strong>关节到末端：</strong> 核对机器人 URDF、关节顺序、TCP 定义、基座/相机外参、FK/IK；同一条轨迹 <code>joint → EEF → semantic primitive → EEF → joint</code> 的循环误差。</li>
+<li><strong>关节相对动作：</strong> 首轮核对通道顺序、单位、正负方向与增量参考点，验证 <code>原始目标 → 相对文本 → 还原目标</code> 的误差；这一步不需要 URDF。仅在选择末端动作或跨本体重定向时，另核对 URDF、TCP、参考坐标系、必要的相机外参及 FK/IK。</li>
 <li><strong>命令与实际：</strong> 在有连续状态的轨迹上比较 <code>a_t</code> 与 <code>q_{t+1}</code> / <code>q_{t+k}</code>，估计控制滞后与饱和误差；若目标≠实际，需考虑 observation-to-target 差异。</li>
 <li><strong>可执行性：</strong> 对同一执行器跑解析后的 joint action / EEF 指令，记录解析率、关节/末端位姿误差、碰撞率、轨迹可达率、夹爪接触/释放事件、一段轨迹回放后的误差；数值文本应约束格式与分辨率。</li>
 <li><strong>跨本体转换：</strong> 若 FineART 和仿真机器人不匹配，不能只投影 14 个数字。需要<strong>关节定义/坐标/EEF 目标重定向</strong>，然后使用 IK / motion planner 生成目标机器人控制。先用目标仿真自身演示保证闭环工作，再用 FineART 迁移模型检验跨平台泛化。</li>
 </ol>
-<p><strong>判定门：</strong> G0 若不能证明语义动作可重放、EEF 误差可接受，就先回退为同平台 joint-relative 文本输出，<strong>不继续扩大训练数据</strong>。离线 <code>L1/MSE</code> 只能辅助，不能替代真实任务 success。</p></div></details>
+<p><strong>判定门：</strong> 首轮 G0 检查同平台关节协议、时序和相对数值还原；真实执行结论另需控制适配器回放。EEF 几何误差是选择 EEF 表示后的专属检查，不作为关节相对文本数据制作的前置。离线 <code>L1/MSE</code> 只能辅助，不能替代闭环任务 success。</p></div></details>
 </section><section class="section" id="datasets" aria-labelledby="datasets-title">
 <div class="section-head"><div><div class="overline">02 / DATA INVENTORY</div><h2 id="datasets-title">数据来源与下载准备清单</h2><p>FineART、Honey 与 nanoAstra 四项机器人来源；下载由用户自行处理。</p></div></div>
 <div class="wm-filter"><label for="wm-source-search">查找来源</label><input id="wm-source-search" type="search" placeholder="名称、仓库 ID 或用途，例如 Honey" aria-controls="wm-source-table"><span id="wm-source-count" role="status">6 / 6 项</span></div><div class="wm-document">
@@ -327,6 +327,50 @@
 <p><strong>采样策略：</strong> 第一轮选 FineART 中视觉清楚、接触标记易判断、指令明确的 pick / lift / place / release 任务；少量固定 episode 验证数据链再扩规模。不要认为“真实数据永远优于仿真”：真机是接触/外观/传感器事实的锚点，仿真是反事实覆盖和低成本反复干预的核心补充；为提升 <strong>特定真机</strong> 末端精度，最终仍需要同目标机器人本体的真实执行/纠错数据，未必需要自建完整仿真环境。</p></div></details>
 </section><section class="section" id="design" aria-labelledby="design-title">
 <div class="section-head"><div><div class="overline">03 / MODEL & SUPERVISION</div><h2 id="design-title">同一个 VLM，四类监督与快慢输出</h2><p>区分实际后果、反事实分支和执行后的真实反馈。</p></div></div>
+<div class="panel" id="robot-interface">
+<h3>首轮动作协议与机器人使用说明</h3>
+<p><strong>当前选择：</strong>先用 FineART 同本体的关节相对动作完成 FAST SFT。关节通道规范现在固定；统一到末端 XYZ/姿态的几何表示作为可选扩展。事件分段、progress、机器人 prompt、能力保持与数值损失现在一起设计，实施时保留各自的对照开关。</p>
+<div class="tableWrap"><table class="tbl"><thead><tr><th>层次</th><th>首轮安排</th><th>何时需要几何模型</th></tr></thead><tbody>
+<tr><td>通道协议</td><td>明确左右顺序、通道名、单位、正负方向、夹爪编码、时间间隔、数值精度与增量参考点</td><td>直接做关节差分不需要 URDF；不能猜测尚未核实的物理单位</td></tr>
+<tr><td>关节空间分段</td><td>按已验证的夹爪信号、关节运动变化和子任务边界切段；保留时间与中间路径，压缩后检查还原误差</td><td>不要求 FK，但关节空间变化不自动等于末端转向</td></tr>
+<tr><td>末端动作原语</td><td>若选择 move x/y/z、末端旋转等指令，再从关节轨迹生成 EEF 标签</td><td>需要匹配的运动学、TCP 和坐标定义；使用相机坐标时还需外参</td></tr>
+<tr><td>跨本体训练/执行</td><td>显式记录 embodiment 与 adapter；关节增量不自动实现跨机器人复用</td><td>统一 EEF 是一种方案，也可设计带本体条件的独立适配；目标机器人仍要验证</td></tr>
+</tbody></table></div>
+<p>nanoAstra 的多源数据含机器人与手持夹爪，采用统一末端表示服务于共享动作语义；FineART 单本体关节路线可以先不做这一步。<a href="https://arxiv.org/html/2611.29338v1#S2.SS1" target="_blank" rel="noopener noreferrer">数据与几何处理依据</a> · <a href="https://huggingface.co/docs/lerobot/action_representations" target="_blank" rel="noopener noreferrer">关节/末端动作表示</a>。</p>
+<h4>固定 system：机器人与接口说明</h4>
+<p>让模型知道自己能控制什么、怎样表达动作。机器人本体、数值协议和动作能力由同一份带版本的 profile 生成 system 文本并供解析器校验，避免两边定义不一致；不是把整个 URDF 或硬件手册塞进上下文。</p>
+<div class="tableWrap"><table class="tbl"><thead><tr><th>固定内容</th><th>需要说明什么</th></tr></thead><tbody>
+<tr><td>本体与通道</td><td>robot/profile ID、schema 版本、双臂布局、14 个记录通道的名称与顺序。14 是数据通道数，不直接等同于 14 个独立旋转自由度。</td></tr>
+<tr><td>数值协议</td><td>每通道单位、正方向、归一化/反归一化、夹爪映射；逐步增量与固定起点偏移必须明确选定。</td></tr>
+<tr><td>动作与时间</td><td>允许的操作、参数形状、双臂同步、控制周期/每段时长、段间顺序、单次最大步数、停止语义。</td></tr>
+<tr><td>图像输入</td><td>附图顺序：cam_high、cam_low、cam_left_wrist、cam_right_wrist；各自用途、时间戳和缺失视角的表示。</td></tr>
+<tr><td>约束与结果</td><td>从硬件/适配器获得的关节与速度限制、执行结果字段、非法/失败动作处理。数据统计范围不冒充机械限位；停止请求不等同于任务成功。</td></tr>
+<tr><td>输出格式</td><td>FAST 使用模型模板的非思考模式；输出固定 JSON，progress 为短子任务文字或关闭作对照，动作只包含允许字段。</td></tr>
+</tbody></table></div>
+<p>当前数据 schema 已确认的通道顺序如下。每个名称来自发布字段，具体机械语义与单位仍以目标硬件/适配器核实为准：</p>
+<pre><code>channels[0:7] (left):
+  left_shoulder_pan, left_shoulder_lift, left_elbow_flex,
+  left_wrist_angle, left_wrist_rotate, left_gripper, left_gripper_finger
+channels[7:14] (right):
+  right_shoulder_pan, right_shoulder_lift, right_elbow_flex,
+  right_wrist_angle, right_wrist_rotate, right_gripper, right_gripper_finger</code></pre>
+<h4>每轮 user：新观测与已发生历史</h4>
+<pre><code>task: 当前任务
+observation_time: 本轮观测时间
+images: 按 profile 固定顺序附上当前画面
+state: 当前 14 通道状态，并明确数值来源
+last_executed_actions: 上轮实际已执行的动作
+last_result: 执行成功 / 失败 / 未执行，以及可用反馈
+history: 必要的已发生动作和观测摘要</code></pre>
+<p>当前状态与上次命令目标分开记录。学生输入不包含未来帧、未来子任务时间轴、未执行动作的结果；若目标是预测 progress，当前人工子任务应作为标签，不能无声明地作为提示输入。子任务条件执行可作为另一种明确标记的实验。</p>
+<h4>首轮动作词表（设计草案，执行适配器尚待实现）</h4>
+<ul><li><code>joint_delta_chunk</code>：14 通道的同步增量序列，附明确节拍。第一步参照本轮初始状态，后续步参照前一个目标；若改用固定起点偏移，使用另一种明确的 representation，不能混用。</li>
+<li><code>hold</code>：保持目标与明确时长，可由零增量序列表达。</li>
+<li>夹爪相关通道先保留原始数值；核实开闭方向和尺度后，才增加独立 <code>gripper_open/close</code> 原语。</li>
+<li>未实现 EEF 适配前，不向模型宣称支持 <code>move_xyz</code>、末端 <code>rotate</code> 等操作。完成/停止是状态请求，环境 verifier 决定任务是否成功。</li></ul>
+<p>解析器还原目标、执行器按时间控制、环境返回新观测，共同组成闭环。system prompt 是学习条件，结构、数值与接口约束仍由程序检查。nanoAstra 也将固定机器人/坐标/图像/动作说明与每轮任务/状态/执行结果分开，见<a href="https://github.com/Hugo-AGI/nanoAstra/blob/main/nanoastra/prompt.py" target="_blank" rel="noopener noreferrer">官方 prompt 实现</a>。</p>
+<p><strong>已知与待核实：</strong>目前已确认记录为 14 通道、30 FPS，20 条所选轨迹中 action[t] 与 state[t+1] 相等；一条样本的相对动作数值还原通过。每通道物理单位、独立机械自由度、硬限位、夹爪映射和目标控制器尚需核实。已知字段足以继续离线格式设计；不能据此宣称实机执行适配已经完成。</p>
+</div>
 <div class="panel"><div class="wm-document"><h3 id="design-heading-0">核心问题与架构边界</h3>
 <p><strong>目标：</strong>基于一个原生多模态 VLM（首轮可用 Qwen3.5-9B，模型规模可配置，不以 2B 为前置条件）逐步学习：当前进度 → 可执行动作；给定候选动作 → <strong>语言空间的实际未来后果</strong>；候选后果 → 选择；执行后观察 → 偏差纠正。目标是让<strong>同一权重</strong>在 <code>/no_think</code> 直接行动和 <code>/think</code> 先预测再行动之间切换，后续可使用 AReaL 接入环境 verified RL。当前先准备 FAST 数据与 SFT，完整快慢联合能力仍待训练和验证。</p>
 <ul>
@@ -336,9 +380,12 @@
 </ul>
 <h3 id="design-heading-1">两类因果监督：已发生的事实与未执行的候选</h3>
 <h4 id="design-heading-2">D1. Progress + Action（nanoAstra 路线）</h4>
-<pre><code>Input:  current RGB views + proprioception + task + executed history
-Target: progress: approaching the blue cup
-        action:  left_arm [move x +2.0cm, gripper close]
+<pre><code>Input:  robot interface + current RGB views + state + task + executed history
+Target: progress: current subtask (optional action-only comparison)
+        action: joint-relative segment with an explicit reference and timing
+
+EEF alternative, only after kinematics validation:
+        left_arm [move x +2.0cm, gripper close]
 </code></pre>
 <p>动作标签必须来自可执行状态/控制序列，经事件分段（夹爪、转向、暂停），而非 LLM 自行编造。</p>
 <h4 id="design-heading-3">D2. Action-conditioned Future（真实未来监督）</h4>
@@ -368,11 +415,11 @@ Target: discrepancy=grasp failed; next_action=reposition + retry
 <p><strong>训练</strong>：混合 D1 快模式 + D2 无选择的真实未来预测 + D3 慢模式比较 + D4 偏差纠正；可用一部分 SLOW 样本蒸馏动作目标回 FAST。不要把普通 Chain-of-Thought 的额外长度当作有效预测；与相同 token/候选计算量的 CoT/Best-of-K 对照。</p></div></div>
 </section><section class="section" id="experiments" aria-labelledby="experiments-title">
 <div class="section-head"><div><div class="overline">04 / EXPERIMENTS</div><h2 id="experiments-title">实验对照与推进门槛</h2><p>先证明动作表示，再证明未来预测能改善行动。</p></div></div>
-<div class="panel"><h3 id="stage1">动作表示对照：从基线逐项增加</h3><p class="small">先完成 FAST 基线；R2 的 EEF 转换、R3 的能力保持与数值损失按条件成熟度逐项验证，不要求首轮同时启动全部版本。当前启动器支持 LoRA，QLoRA 需另验依赖。</p><div class="tableWrap"><table class="tbl"><thead><tr><th width="105">实验</th><th width="156">时间 / 动作标签</th><th width="230">语言内容</th><th>核心问题</th></tr></thead><tbody>
+<div class="panel"><h3 id="stage1">动作表示对照：从基线逐项增加</h3><p class="small">首轮在关节空间设计包含事件分段、progress、能力保持与数值损失的 FAST 主方案，并保留逐项移除的对照；R2 的 EEF 转换是可选分支。设计纳入不等于代码已实现，现有启动器仍为 LoRA 基础 CE 路径；QLoRA 需另验依赖。</p><div class="tableWrap"><table class="tbl"><thead><tr><th width="105">实验</th><th width="156">时间 / 动作标签</th><th width="230">语言内容</th><th>核心问题</th></tr></thead><tbody>
 <tr><td><span class="pill dark">R0</span> 原始基线</td><td>固定时间窗的 <b>14D joint action tokens</b></td><td>任务指令 + 当前图像/状态</td><td>不使用事件语义化的数据，单纯把原始动作串行化后 SFT 能做到什么？</td></tr>
 <tr><td><span class="pill blue">R1</span> 事件对齐</td><td>行为事件切分；<b>joint-space 段动作</b></td><td>任务 + FineART subtask / progress</td><td>事件采样＋语义进度是否比固定窗有效？可加「无 progress」消融。</td></tr>
 <tr><td><span class="pill blue">R2</span> 语义动作</td><td><b>与 R1 完全相同决策点</b>；换成 EEF primitive</td><td>与 R1 相同的语言目标</td><td><b>R1 → R2</b> 尽量只测试动作表示转换，而不混入时间/语言因素。</td></tr>
-<tr><td><span class="pill teal">R3</span> 完整配方</td><td>沿用 R2</td><td>结构化机器人 system prompt / 进度 / 动作</td><td>增加 CP-SFT 风格约束、通用 VQA 混合、数值 token loss；<b>逐项移除</b>做消融。</td></tr>
+<tr><td><span class="pill teal">R3</span> 完整配方</td><td>可沿用 R1 的关节表示，或选择 R2 的 EEF 表示；不以 EEF 为前置</td><td>结构化机器人 system prompt / 进度 / 动作</td><td>增加 CP-SFT 风格约束、通用 VQA 混合、数值 token loss；<b>逐项移除</b>做消融。</td></tr>
 </tbody></table></div></div>
 <div class="panel"><h3 id="stage2">未来预测与决策对照</h3><p class="small">各组固定测试集并报告计算预算。仿真真值 Oracle 用于上界分析，不参与可部署策略的输入。</p><div class="tableWrap"><table class="tbl"><thead><tr><th>组别</th><th>输入与预测</th><th>是否改变实际动作</th><th>为什么保留</th></tr></thead><tbody>
 <tr><td><span class="pill dark">P0</span> Direct</td><td>观察 → 直接输出动作</td><td>常规执行</td><td>基础 policy 基线</td></tr>
@@ -399,13 +446,13 @@ Target: discrepancy=grasp failed; next_action=reposition + retry
 <tbody>
 <tr>
 <td>G0 动作正确性</td>
-<td>200–500 FineART episodes 的 action/schema/FK/IK/事件分段检查</td>
-<td>joint-text vs EEF-text；真实状态 vs 目标指令；单视角 vs 多相机</td>
+<td>FineART 的通道协议、时序、相对动作还原与事件分段检查；EEF 分支另验 FK/IK</td>
+<td>逐步增量 vs 固定起点偏移；真实状态 vs 目标指令；单视角 vs 多相机；EEF 为可选分支</td>
 <td>指令能解析/回放且误差可量化；否则先修动作接口</td>
 </tr>
 <tr>
 <td>G1 SFT</td>
-<td>可用 Qwen3.5-9B，FineART FAST 子集先做基础 CE；Number Loss、通用 VL 混合分别消融</td>
+<td>可用 Qwen3.5-9B，事件段 FAST、progress、机器人 prompt、CE + Number Loss 与通用 VL 混合纳入主方案；保留逐项消融</td>
 <td>原始连续 joint token、语义 action、仅 progress、无 progress</td>
 <td>格式与动作可执行性提高，OOD 轨迹/子任务指标改善，通用 VL 能力不大幅退化</td>
 </tr>
