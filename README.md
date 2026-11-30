@@ -1,5 +1,20 @@
 # WorldModel 技术调研与数据规划
 
+## 新增研究主线｜Language-Native Embodied World Model（2026-11-30）
+
+![原始生成风格的语言原生世界模型方案主图](reports/assets/language_native_world_model_generated.webp)
+
+- **[论文式主图（原始美术版 / 可编辑 HTML 版切换）](reports/language_native_world_model_blueprint.html)** · [在线预览](https://htmlpreview.github.io/?https://github.com/Anguo-star/wm/blob/main/reports/language_native_world_model_blueprint.html)
+- **[研究方案与待定问题（Markdown）](reports/language_native_world_model_plan.md)**：FineART 数据、语义动作 / Future SFT、同起点反事实、快慢 Thinking、真实反馈纠错、AReaL verified RL、实验矩阵与失败判据。
+- **[原有 nanoAstra × FineART 路线图（已增补）](reports/nanoastra_fineart_semantic_world_model_roadmap.html)**：新增 H800 仿真适配、真机 action 准确度、跨本体重定向、真实/仿真数据比例与自建场景决策门。
+
+**硬件口径修正：H800，而非 A800。** 优先在 H800 节点用 CPU/OSMesa 跑 MuJoCo（LIBERO / RoboCasa）小规模评测；RoboTwin 的 SAPIEN Vulkan 在 H/A 系 GPU 上可能不稳定，Isaac Sim 5.1 官方不支持没有 RT Cores 的计算卡。需要大规模视觉仿真时采用 RTX 仿真 worker，H800 负责模型训练与推理。以上为方案判断，**尚未在本机跑过兼容性测试**。
+
+**训练数据口径：** FineART 为真机遥操作记录，RoboTwin 公共动作轨迹为仿真数据。先核查 target action vs measured joint、时间延迟、FK/IK、TCP 和机器人坐标系；不要按相同 14D 直接跨平台执行。后续以真实数据锚定操作精度，以仿真补足反事实、失败与纠错，再通过 closed-loop success 判断收益。
+
+---
+
+
 ## 专项实验路线图
 
 - [nanoAstra × FineART：Language-First Embodied Learning 实验路线图](reports/nanoastra_fineart_semantic_world_model_roadmap.html)：阶段一比较 LeRobot/FineART 的数据处理与 SFT，阶段二验证语言未来状态预测和闭环动作选择；[网页预览](https://htmlpreview.github.io/?https://github.com/Anguo-star/wm/blob/main/reports/nanoastra_fineart_semantic_world_model_roadmap.html)。

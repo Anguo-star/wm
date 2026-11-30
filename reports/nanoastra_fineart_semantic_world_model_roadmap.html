@@ -43,13 +43,14 @@
       <a href="#prerequisite"><span class="nav-index">P</span>数据与接口前置检查</a>
       <a href="#stage1"><span class="nav-index">01</span>阶段一 · 数据 SFT</a>
       <a href="#stage2"><span class="nav-index">02</span>阶段二 · 语义未来</a>
+      <a href="#platform"><span class="nav-index">H</span>H800 · 动作与评测</a>
       <a href="#criteria"><span class="nav-index">03</span>指标与决策门</a>
       <a href="#references"><span class="nav-index">↗</span>资源与文献</a>
     </nav>
-    <div class="rail-bottom"><div class="kicker">WORKING DRAFT / 2026.11.28</div><p>先证明数据表示有效，再证明未来语义预测能改变行动决策。</p><div class="rail-links"><a target="_blank" rel="noopener" href="https://nanoastra.github.io/">nanoAstra ↗</a><a target="_blank" rel="noopener" href="https://huggingface.co/datasets/lerobot/FineART">FineART ↗</a></div></div>
+    <div class="rail-bottom"><div class="kicker">WORKING DRAFT / 2026.11.30</div><p>先证明数据表示有效，再证明未来语义预测能改变行动决策。</p><div class="rail-links"><a target="_blank" rel="noopener" href="https://nanoastra.github.io/">nanoAstra ↗</a><a target="_blank" rel="noopener" href="https://huggingface.co/datasets/lerobot/FineART">FineART ↗</a></div></div>
   </aside>
   <main class="main">
-    <div class="topline"><div class="crumb">WORLD MODEL / EXPERIMENT DESIGN / V1.0</div><div class="stamp">2026.11.28 · 方案稿</div></div>
+    <div class="topline"><div class="crumb">WORLD MODEL / EXPERIMENT DESIGN / V1.0</div><div class="stamp">2026.11.30 · 路线补充</div></div>
     <header class="hero">
       <div class="hero-left"><div class="eyebrow">RESEARCH DIRECTION</div><h1>从语义动作 SFT<br>走向<em>语言未来状态预测</em></h1><p>基于 nanoAstra 的文本动作接口与 FineART 的密集子任务标注：先检验数据处理与动作表示的真实收益，再让同一个 VLM 学习「候选动作 → 未来语义后果」，最终验证闭环操作能否改善。</p><div class="hero-tags"><span>不预设视觉世界模型</span><span>统一语言模型</span><span>两阶段 · 最小可验证</span><span>离线与闭环分开归因</span></div></div>
       <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 240 192" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="orb" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#95b2ff"/><stop offset="1" stop-color="#62cdb7"/></linearGradient></defs><circle cx="123" cy="94" r="83" fill="none" stroke="#506880" stroke-width="1" stroke-dasharray="3 6" opacity=".8"/><circle cx="123" cy="94" r="58" fill="none" stroke="#677eac" stroke-width="1" opacity=".55"/><path d="M41 96 Q85 25 124 94 T204 96" fill="none" stroke="url(#orb)" stroke-width="1.8"/><path d="M67 42 Q180 45 198 137" fill="none" stroke="#7dc7c9" stroke-width="1.4" stroke-dasharray="4 5" opacity=".8"/><circle cx="123" cy="94" r="25" fill="#28445d" stroke="#8cd5d0" stroke-width="1.4"/><circle cx="123" cy="94" r="7" fill="#83e2cc"/><circle cx="41" cy="96" r="8" fill="#8eb3ff"/><circle cx="205" cy="96" r="8" fill="#83d7ce"/><circle cx="67" cy="42" r="4" fill="#a3baff"/><circle cx="198" cy="137" r="4" fill="#73d5c9"/><text x="11" y="82" fill="#9fb4d3" font-family="monospace" font-size="8.5">ACTION</text><text x="186" y="82" fill="#9fcfc8" font-family="monospace" font-size="8.5">FUTURE</text><text x="123" y="153" fill="#94aeca" text-anchor="middle" font-family="monospace" font-size="8.5" letter-spacing="1.2">OBSERVE · THINK · ACT</text></svg></div>
@@ -58,7 +59,7 @@
 
     <section class="section" id="overview">
       <div class="section-head"><div><div class="overline">00 / THE PLAN</div><h2>总体路线：两类数据，一条研究主线</h2><p>FineART 负责训练表示对照；RoboTwin 负责真正的动作干预和闭环成功率验证。</p></div><div class="mini">DATA → REPRESENTATION → PREDICTION → CONTROL</div></div>
-      <div class="panel"><div class="row"><h3>端到端实验脉络</h3><span class="pill blue">可并行准备，按 Gate 依次推进</span></div><div class="routeHolder"><svg class="routeSvg" viewBox="0 0 1100 308" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FineART 数据经过轨迹审计、SFT 对照和 Gate1；RoboTwin 仿真经过动作反事实采样、未来语义监督、闭环行动和 Gate2。"><defs><marker id="arrow1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#a8b9d0" stroke-width="1.25"/></marker><marker id="arrow2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#8db8b1" stroke-width="1.25"/></marker></defs>
+      <div class="panel" style="margin-bottom:16px"><div class="row"><div><h3>Language-Native World Model · 论文主图</h3><p class="subline">默认保留生成图原貌，也可打开可编辑 HTML/CSS 版本。</p></div><a class="pill blue" style="text-decoration:none" href="language_native_world_model_blueprint.html">打开完整主图 ↗</a></div><a href="language_native_world_model_blueprint.html" style="display:block;margin-top:13px;text-decoration:none"><img alt="Language-Native Embodied World Model 论文式研究主图" src="assets/language_native_world_model_generated.webp" loading="lazy" style="width:100%;max-height:520px;object-fit:contain;border:1px solid #dce4f1;border-radius:13px;background:#fff"></a><p class="noteLine"><a href="language_native_world_model_plan.md">完整数据 / SFT / Future / 快慢推理 / 仿真评测 / H800 决策清单</a></p></div><div class="panel"><div class="row"><h3>端到端实验脉络</h3><span class="pill blue">可并行准备，按 Gate 依次推进</span></div><div class="routeHolder"><svg class="routeSvg" viewBox="0 0 1100 308" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FineART 数据经过轨迹审计、SFT 对照和 Gate1；RoboTwin 仿真经过动作反事实采样、未来语义监督、闭环行动和 Gate2。"><defs><marker id="arrow1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#a8b9d0" stroke-width="1.25"/></marker><marker id="arrow2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="none" stroke="#8db8b1" stroke-width="1.25"/></marker></defs>
         <text x="12" y="24" fill="#5975b6" font-size="12" font-family="sans-serif" font-weight="700">A · 数据表示验证</text><text x="12" y="179" fill="#188e87" font-size="12" font-family="sans-serif" font-weight="700">B · 未来预测与闭环验证</text>
         <rect x="12" y="45" width="220" height="89" rx="13" fill="#f4f7ff" stroke="#d9e4fc"/><text x="26" y="66" font-size="10" font-family="monospace" fill="#6981b5">DATA SOURCE</text><text x="26" y="90" font-size="17" font-weight="750" fill="#253c65">FineART</text><text x="26" y="110" font-size="11" fill="#7c8ea9">14D joints + 4 cameras + subtasks</text>
         <rect x="264" y="45" width="228" height="89" rx="13" fill="#fff" stroke="#dbe4f0"/><text x="279" y="66" font-size="10" font-family="monospace" fill="#95a2b7">PRE-FLIGHT</text><text x="279" y="90" font-size="15" font-weight="700" fill="#283b58">运动学 / 时间对齐</text><text x="279" y="110" font-size="11" fill="#7c8ea9">FK / 坐标 / 动作可执行性</text>
@@ -137,11 +138,62 @@
       </tbody></table></div><div class="annotation"><strong>先做 P3 的 training-free 原型：</strong>用可用模型生成候选并直接询问未来后果，检查结果是否对动作敏感；如存在可用信号，再做 P2 的未来状态监督与 P3/P4 联合验证。保证所有组的动作执行规则一致，并同时报告<strong>决策时延</strong>与额外模型调用成本。</div></div>
     </section>
 
+    
+    <section class="section" id="platform">
+      <div class="section-head"><div><div class="overline">HARDWARE / DATA / EVALUATION</div><h2>新增：真机动作精度、仿真接口与 H800 评测路线</h2><p>这些是后续需要实测确认的工程与科学问题，不能用“14 维相同”或“离线 loss 下降”替代控制可行性。</p></div><a class="pill teal" style="text-decoration:none" href="language_native_world_model_plan.md">完整问题清单 ↗</a></div>
+      <div class="panel">
+        <div class="row"><h3>先验证 action 的实际语义与精度，再讨论模型能力</h3><span class="pill warm">新增 Gate G0-ACTION</span></div>
+        <div class="tableWrap" style="margin-top:13px"><table class="tbl"><thead><tr><th>检查对象</th><th>具体需要回答</th><th>最低实验证据</th></tr></thead><tbody>
+          <tr><td>FineART 真机动作</td><td>14D 是记录的命令 / absolute target，还是实际关节状态？单位、时间戳、夹爪编码是什么？</td><td>读取 schema + 连续 state/action；对齐 a(t) 与 q(t+k)，估计控制滞后及标注误差</td></tr>
+          <tr><td>Action → EEF</td><td>FK/IK、机器人 URDF、TCP、相机外参、左右臂顺序是否一致？</td><td>同轨迹 joint→EEF→语言指令→EEF→joint 的重建误差、可达率与碰撞率</td></tr>
+          <tr><td>真机 → 仿真</td><td>FineART ALOHA 与 RoboTwin Aloha-AgileX 都有 14D，但关节几何、控制器和坐标不必相同</td><td>先用目标仿真自身 expert 验证动作闭环；跨本体需 motion retarget/IK，不能照搬数值</td></tr>
+          <tr><td>动作/视觉时间</td><td>FineART 30fps、RoboTwin 接口时钟与 step chunk 不同；动作执行后画面是否是对应后果？</td><td>固定动作时长、相机时刻、关节目标和实际值，做多 episode replay 检查</td></tr>
+        </tbody></table></div>
+        <p class="annotation"><strong>硬结论：</strong>FineART 是真实遥操作数据，适合作为行为与真实后果先验；RoboTwin 的公开轨迹是仿真数据，适合构造同起点 A/B 反事实和 verifier。两者需要共享的应是<strong>语义动作协议和明确的机器人几何转换</strong>，不是未经验证的 14D 数值。</p>
+      </div>
+      <div class="panel">
+        <h3>H800 适配：分清「大模型训练卡」与「渲染仿真卡」</h3>
+        <div class="tableWrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>候选环境</th><th>H800 结论</th><th>实施选择</th></tr></thead><tbody>
+          <tr><td>LIBERO / RoboCasa</td><td>MuJoCo 可用 CPU 物理 + OSMesa 软件离屏渲染；H800 跑模型，CPU 跑环境，需实测帧率</td><td><span class="pill teal">首个 smoke test</span> 先跑 reset / RGB / step / success</td></tr>
+          <tr><td>RoboTwin 2.0</td><td>SAPIEN3 + Vulkan；官方指出 A/H 系卡偶发卡住，H800 渲染兼容性不能预先保证</td><td><span class="pill warm">先测兼容</span> vulkaninfo、RGB、连续 20 次回放；不稳则外部 RTX</td></tr>
+          <tr><td>RoboUniverse-10K</td><td>Isaac Sim 5.1 官方不支持 H100 一类无 RT Core 的计算卡；H800 不能作为有保障的仿真主机</td><td><span class="pill dark">RTX 仿真节点</span> H800 负责训练/推理，网络接远程模拟器</td></tr>
+          <tr><td>ManiSkill</td><td>状态/物理模拟可尝试；RGB 渲染仍要看 Vulkan 兼容性</td><td><span class="pill">备选</span> 不跳过视觉输出检查</td></tr>
+        </tbody></table></div>
+        <p class="annotation"><strong>建议架构：</strong>一台 H800 模型训练/推理节点 + CPU OSMesa 的本地小规模评测；需要 SAPIEN/Isaac 视觉大规模交互时再接 RTX 4090/5090/L40S/RTX PRO 物理或云端 worker（通过网络提供 reset、step、render、verifier）。不需要立即购买真机或重造整个仿真引擎。</p>
+      </div>
+      <div class="panel">
+        <h3>数据的长期分工：真机为锚，仿真补反事实</h3>
+        <div class="twin" style="margin-top:12px">
+          <div><h4>短期：公开数据 + 已有场景</h4><ul class="bullets"><li><b>FineART：</b>真实 RGB、动作、子任务 → Progress/Action + o,a→真实 future（先做数据质量审计）</li><li><b>RoboTwin / LIBERO：</b>目标本体自己的示范及任务验证 → 仿真控制接口与闭环验证</li><li><b>相同状态分支：</b>仿真 reset → 候选 A/B 的未来结果 → 可监督的 ranking 和 hard-negative</li></ul></div>
+          <div><h4>中期：任务能力驱动的数据补充</h4><ul class="bullets"><li><b>真实数据：</b>提升特定真实平台的接触、摩擦、相机偏差与末端精准度</li><li><b>仿真扩展：</b>在现有任务不足以检验关键机制时才添加局部场景/参数随机化</li><li><b>不先设比例：</b>真实/仿真混合量以不同任务和 OOD 成功率实验确定</li></ul></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>待定问题（必须有证据才能关闭）</h3>
+        <div class="tableWrap" style="margin-top:12px"><table class="tbl"><thead><tr><th>ID</th><th>待解决的问题</th><th>最小验证</th></tr></thead><tbody>
+          <tr><td>Q1</td><td>真实 action vs 执行后的状态是否一致？</td><td>目标/状态滞后；joint / EEF 重建与回放误差</td></tr>
+          <tr><td>Q2</td><td>是否有目标机器人与相机的标定、IK/控制器？</td><td>同动作在机器人/仿真转换中保持物理意义</td></tr>
+          <tr><td>Q3</td><td>语言未来是否足够表达精密接触？</td><td>语义关系 vs 结构化位姿数值 vs 可选视觉 latent</td></tr>
+          <tr><td>Q4</td><td>H800 当前驱动能否为 SAPIEN3 输出稳定 RGB？</td><td>20 episodes 渲染/执行的稳定性和耗时</td></tr>
+          <tr><td>Q5</td><td>需要新建仿真环境，还是复用已有 benchmark 即可？</td><td>先测试已有场景是否覆盖可复位反事实、困难抓握与修复</td></tr>
+          <tr><td>Q6</td><td>真实/仿真比例与泛化如何权衡？</td><td>固定数据预算的 real-only、sim-only 与 mixed 消融</td></tr>
+          <tr><td>Q7</td><td>Slow 模式是否真的帮助动作，而非只多消耗 tokens？</td><td>同预算 direct、plain CoT、K-sample、语言未来对照 + verifier</td></tr>
+        </tbody></table></div>
+        <div class="dataStrip">
+          <span><a target="_blank" rel="noopener" href="https://huggingface.co/datasets/lerobot/FineART">FineART dataset ↗</a></span>
+          <span><a target="_blank" rel="noopener" href="https://robotwin-platform.github.io/doc/usage/collect-data.html">RoboTwin 采集警告 ↗</a></span>
+          <span><a target="_blank" rel="noopener" href="https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html">Isaac Sim 5.1 规格 ↗</a></span>
+          <span><a target="_blank" rel="noopener" href="https://github.com/allenai/vla-evaluation-harness/blob/main/docs/render-backends.md">CPU 渲染基线 ↗</a></span>
+        </div>
+        <p class="noteLine">已完成：资料与接口核对。未完成：H800 上实际运行任一仿真、FineART 动作精度审计、已训练模型的真实 success 评测。以上均为待执行项目。</p>
+      </div>
+    </section>
+
     <section class="section" id="criteria">
       <div class="section-head"><div><div class="overline">03 / DECISION GATES</div><h2>如何判断继续、改进还是停止</h2><p>每阶段必须有真正验证核心问题的指标与明确失败解释。</p></div><button class="printButton" onclick="window.print()" type="button">打印 / 导出 PDF ↗</button></div>
       <div class="metricsGrid"><div class="metric"><div class="mIndex">M1 / DATA & ACTION</div><h4>转换和 SFT 是否可信</h4><p>动作解析率、FK/IK 有效率、末端位置与方向误差、夹爪切换、分任务误差、VQA 能力保持。</p></div><div class="metric"><div class="mIndex">M2 / PREDICTIVE SEMANTICS</div><h4>是不是真的在预判动作后果</h4><p>Future-F1 / 属性准确率、校准误差、同初态不同动作的 paired future discrimination（两选一随机水平 50%）。</p></div><div class="metric"><div class="mIndex">M3 / CLOSED LOOP</div><h4>是否真正提高操作质量</h4><p>任务 success rate、失败恢复率、执行步数、碰撞/误操作、wall-clock latency、额外推理开销。</p></div></div>
       <div class="gategrid" style="margin-top:14px"><div class="gate"><div class="gateNum"><span class="pill dark">G0</span> DATA CONVERSION</div><h3>动作可执行吗？</h3><p>同一段机器人轨迹的 joint ↔ EEF ↔ 指令映射有可量化且可接受的误差，语义 steps 可由控制接口执行。</p><div class="out"><b>若失败：</b>先采用 joint-relative 文本动作；不急于复制 nanoAstra 的末端指令集。</div></div><div class="gate"><div class="gateNum"><span class="pill blue">G1</span> SFT VALIDATION</div><h3>语义处理带来收益吗？</h3><p>R1/R2 对照有稳定有效的动作或事件预测改进；R3 能维持通用 VLM 能力，且不是仅仅 loss 下降。</p><div class="out"><b>若失败：</b>拆查事件切分、数字精度、语言噪声、坐标系、token 预算，不继续盲目放大数据。</div></div><div class="gate"><div class="gateNum"><span class="pill teal">G2</span> CONTROL VALUE</div><h3>未来预测改善决策吗？</h3><p>未来标签对候选动作有显著区分能力；P3/P4 在相同测试集上优于 P0/P1 与等预算采样基线，同时记录时延。</p><div class="out"><b>若失败：</b>区分预测不准、打分不准、动作候选太差与时延抵消收益；可保留预测学习但不强推在线规划。</div></div></div>
-      <div class="panel" style="margin-top:14px"><div class="row"><div><h3>建议执行节奏</h3><p class="subline">周数仅供排期；首次试验以模型、标注质量与评测能跑通为准。</p></div><span class="pill">初期以 1 个 A800 级节点可做的小规模适配为前提</span></div><div class="timegrid"><div class="timeItem"><div class="week">W0</div><b>数据抽检 + 动作标准化</b><p>200–500 episodes；运动学与对齐审计；固定测试集。</p></div><div class="timeItem"><div class="week">W1–2</div><b>R0–R3 小规模 SFT</b><p>统一 Qwen 基座与 LoRA 设置，完成离线指标和表示消融。</p></div><div class="timeItem"><div class="week">W3–4</div><b>未来语义样本 + 反事实</b><p>构建 o,a→future 标签；先完成 paired future 判断。</p></div><div class="timeItem"><div class="week">W5+</div><b>候选动作筛选与闭环</b><p>P0–P4 + Oracle 对照；形成成功率、恢复与时延报告。</p></div></div></div>
+      <div class="panel" style="margin-top:14px"><div class="row"><div><h3>建议执行节奏</h3><p class="subline">周数仅供排期；首次试验以模型、标注质量与评测能跑通为准。</p></div><span class="pill">初期以 1 个 H800 级节点可做的小规模适配为前提</span></div><div class="timegrid"><div class="timeItem"><div class="week">W0</div><b>数据抽检 + 动作标准化</b><p>200–500 episodes；运动学与对齐审计；固定测试集。</p></div><div class="timeItem"><div class="week">W1–2</div><b>R0–R3 小规模 SFT</b><p>统一 Qwen 基座与 LoRA 设置，完成离线指标和表示消融。</p></div><div class="timeItem"><div class="week">W3–4</div><b>未来语义样本 + 反事实</b><p>构建 o,a→future 标签；先完成 paired future 判断。</p></div><div class="timeItem"><div class="week">W5+</div><b>候选动作筛选与闭环</b><p>P0–P4 + Oracle 对照；形成成功率、恢复与时延报告。</p></div></div></div>
       <div class="twin" style="margin-top:14px"><div class="panel"><h3>资源优先级</h3><ul class="bullets"><li><b>先不做全量数据训练。</b>FineART 全量约 1.86 TB，先用选定 episodes 或 StreamingLeRobotDataset。</li><li><b>模型保持单一主干。</b>Qwen3.5-9B 先做 LoRA/QLoRA；如果显存不足，减少相机、分辨率、上下文和 batch，而不是同步改任务定义。</li><li><b>nanoAstra 公开了权重、推理和 RoboTwin 评估入口。</b>完整数据处理和训练配方需要按论文与现有工具自行实现、逐项核实代码是否已有支持。</li><li><b>闭环与离线分别报。</b>FineART 机器人与 RoboTwin 仿真执行接口不同；不得直接把离线动作误差当作 RoboTwin success。</li></ul></div><div class="panel"><h3>后续研究边界</h3><ul class="bullets"><li><b>最接近工作：</b>Semantic World Models 已经提出动作条件未来语义预测与规划；FineART-VLA 已经训练语言子任务 + 动作。</li><li><b>可形成的新增贡献：</b>统一文本动作模型中的<strong>细粒度动作后果预测</strong>、动作敏感的语义监督、预测与真实观测失配驱动的闭环纠正。</li><li><b>梯度别混淆：</b>未来文本 SFT 的 token loss 可反传到共享 VLM；但离散动作采样后，经仿真执行并不自动可微。RL / 连续动作优化作为后续独立探索。</li><li><b>当前不做：</b>视频生成 WM、复杂多分支专家、大规模反向规划、全量 FineART+仿真联合预训练。</li></ul></div></div>
     </section>
 
@@ -159,7 +211,7 @@
       </div>
       <div class="annotation"><strong>下一轮研究审计：</strong>（1）确认 FineART 机器人运动学/外参可用性；（2）核实 nanoAstra 当前发布的训练代码范围；（3）验证 RoboTwin 能否恢复同一初态做候选动作干预；（4）在阶段 2 完整实验前补充最新同类 language future prediction / VLA 搜索。</div>
     </section>
-    <footer class="footer"><span>Language-First Embodied Learning / Research Roadmap v1.0</span><span>核心主张：Future prediction must improve decisions, not just descriptions.</span></footer>
+    <footer class="footer"><span>Language-First Embodied Learning / Research Roadmap v1.1</span><span>核心主张：Future prediction must improve decisions, not just descriptions.</span></footer>
   </main>
 </div>
 <script>
