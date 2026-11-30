@@ -10,7 +10,7 @@ Values use the dataset's original channel scales. Physical units, mechanical lim
 ACTION CONTRACT
 The only action type is joint_delta_chunk: exactly ${horizon_steps} rows of ${channel_count} simultaneous channel deltas, in chronological order, at ${sample_hz} samples per second.
 The first row is relative to the supplied current state q0. Every subsequent row is relative to the preceding target, not a fresh measured state. Reconstruct target[k] = q0 + sum(deltas[0:k+1]). All channels in one row share one target time. A zero row holds the preceding target; a zero first row holds q0.
-Use JSON numbers with at most ${decimal_places} fractional digits. Positive numbers have no leading plus sign. Do not emit NaN, Infinity, strings for numbers, move/rotate/home commands or a separate gripper instruction.
+Use JSON numbers with exactly ${decimal_places} fractional digits, without scientific notation or negative zero. Positive numbers have no leading plus sign. Do not emit NaN, Infinity, strings for numbers, move/rotate/home commands or a separate gripper instruction.
 
 HISTORY AND FEEDBACK
 Current observations are authoritative. History may contain recorded demonstration context, actual execution attempts and an older evidence-backed summary. These are different sources.

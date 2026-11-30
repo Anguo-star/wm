@@ -127,3 +127,37 @@ python wm_data.py download --manifest wm_plan/manifest.json \
 HTTP 下载前检查长度、ETag、Last-Modified；GCS 固定 generation，Human bucket 比较 Xet hash，HF 固定 commit。内容变化需重新 plan。RECON 的旧 gzip/x-gzip 响应必须保留归档原始字节，不自动解压。断点续传检查范围与长度；`--sha256` 可校验具有 LFS SHA256 的 HF 文件。长度核验不等同内容哈希核验或样本质量检查。
 
 工具包 `audit/` 包含报告、已选清单、CSV 和补充证据；大型完整文件树保存在 Git 仓库 `reports/data-capacity/inventories/`。本次完成在线元数据核验、离线合成响应测试和页面交互验证，未进行 TB 级真实下载。有效训练量须在筛选、去重和解包后另行统计；同一内容的不同镜像、转码或视角组合不能直接相加。
+
+## FAST v0 单条约束试制
+
+`export_fineart_fast_trial.py` 从原始 Parquet 重算一条目标，不直接把设计 fixture 当训练数据。
+它核对 state/action 通道顺序、源 revision、连续帧与节拍、当前图像 SHA256、历史边界、
+当前 subtask、6×14 差分、固定六位小数和数值还原；只按白名单生成 Swift `messages` + `images`。
+输出目录须不存在或为空。示例路径已有本次产物，重跑请使用新的输出目录。
+
+```bash
+source scripts/wm_env.sh
+python tools/data/export_fineart_fast_trial.py \
+  --pilot "$WM_RUNTIME/data/processed/fineart_pilot100_v1" \
+  --sample ep08365_f000253 \
+  --out "$WM_RUNTIME/data/processed/fineart_fast_trial_v0/ep08365_f000253"
+
+# 仅加载本地 processor/tokenizer，不加载模型权重、不训练、不下载。
+python tools/data/check_fineart_fast_template.py \
+  --trial "$WM_RUNTIME/data/processed/fineart_fast_trial_v0/ep08365_f000253/trial.jsonl" \
+  --model /opt/huawei/explorer-env/dataset/ag_models_nlp/Qwen3.5-0.8B
+```
+
+本例产物：`trial.jsonl`、`assistant.json`、`system.txt`、`user.txt`、`metadata.json`、
+`template_check.json`、`supervised_text.txt`、`rendered_training.txt`、单文件 `review.html`。
+另保存本次会话的 `visual_review.json` 与可复用的 `annotation_request.json`，它们不进入 policy 输入。
+视觉审阅来自当前会话助手查看四视角，不是另调教师 API 的结果；数值标签来自确定性转换。
+
+本地 Qwen3.5-0.8B processor + Swift `qwen3_5` 的检查结果：总长 3372 tokens，图像 880 tokens，
+assistant JSON 793 tokens，监督 799 tokens（包含空 think 与轮次结束符），其余 2573 tokens 被 mask。
+训练与非思考推理前缀一致，当前启动器的默认训练路径也一致。4096 下无截断。
+这不替代正式 9B processor 的同样检查，也不是实际推理时延测试。
+
+该 JSONL 只有一条，状态仍为 `pilot_review_only`；没有正式 train/val/test 划分，也没有实机验证。
+重试字段已预留，但本例只有已记录的示教历史，不含可确认的失败或重试标签。
+完整方案继续见 [FAST v0 接口](../../reports/nanoastra_fineart_semantic_world_model_roadmap.html#robot-interface)。

@@ -1,6 +1,6 @@
 {
   "profile_id": "fineart_joint14_fast_v0_draft",
-  "contract_version": "0.1.0-draft",
+  "contract_version": "0.1.1-draft",
   "status": "offline_design_review_only",
   "controller_executable_verified": false,
   "source": {
@@ -132,7 +132,8 @@
     "precision_status": "format trial; physical accuracy tolerance not yet calibrated",
     "hold": "zero delta row; no separate opcode",
     "terminal_action_enabled": false,
-    "horizon_status": "review default; compare 3/6/15/30 with separate versioned profiles"
+    "horizon_status": "review default; compare 3/6/15/30 with separate versioned profiles",
+    "serialization": "fixed six fractional digits; no exponent or negative zero; positive values have no plus sign"
   },
   "progress": {
     "semantics": "current_subtask_intention",
@@ -187,7 +188,8 @@
     ],
     "summary_policy": "causal, evidence-backed, task-local; never constructed from the full future episode",
     "demonstration_tail_policy": "summarize past recorded targets without inventing controller outcomes",
-    "session_policy": "reset clears history; distinct episodes cannot be concatenated as real attempts"
+    "session_policy": "reset clears history; distinct episodes cannot be concatenated as real attempts",
+    "demonstration_tail_steps": 6
   },
   "framing": {
     "mode": "FAST",
@@ -219,5 +221,13 @@
     "tracking_error": "do not silently rebase each delta; stop/reobserve/replan using the verified adapter",
     "invalid_or_failed": "reject remaining unexecuted actions; report actual execution status",
     "stop_semantics": "task termination requires separate verified evidence; no stop training labels from clip end"
+  },
+  "export_checks": {
+    "timestamp_tolerance_seconds": 0.0001,
+    "verify_camera_hashes": true,
+    "state_action_channel_order_must_match": true,
+    "require_successor_state_alignment_for_this_trial": true,
+    "input_export": "explicit whitelist; never serialize raw rows or sidecars",
+    "output_status": "single offline trial; not controller-executable or split-assigned training release"
   }
 }
