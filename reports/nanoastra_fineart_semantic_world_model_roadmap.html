@@ -100,7 +100,7 @@
 <li>D3 分支固定同一初态和随机源，分支 ID 绑定同一 split；D4 只有执行后才提供新图像。文本中的 <code>/think</code> / <code>/no_think</code> 是模式约定，导出时还要验证模型模板的实际编码和 loss mask。</li>
 </ul>
 <h4 id="data-plan-heading-4">第一批可审核交付与后续工作</h4>
-<p>已从完整可读的本地数据选好 <strong>100 条候选（10 类任务、20 个 episode）</strong>，先用 episode 8365 的一条样本理解原始字段并确定接口，暂不批量模型打标。相对动作的逐步差分和固定起点偏移已在这一条 30×14 动作段上验证可精确还原原始数值；这不等于已完成控制器回放。格式确认后再逐条审核并构造 FAST 数据，随后固定 200–500 episodes 的首轮 manifest 与 episode 隔离的 train/val/test。慢数据仍先保留证据，再同源小样本试制；交付应包含 manifest、schema、质检统计和转换配置。</p>
+<p>已从完整可读的本地数据选好 <strong>100 条候选（10 类任务、20 个 episode）</strong>，已用 episode 8365 的一条样本形成可审阅的 <a href="#robot-interface">FAST v0 接口与 prompt 草案</a>，包含真实历史上下文定义，暂不批量模型打标。相对动作的逐步差分和固定起点偏移已在这一条 30×14 动作段上验证可精确还原原始数值；这不等于已完成控制器回放。格式确认后再逐条审核并构造 FAST 数据，随后固定 200–500 episodes 的首轮 manifest 与 episode 隔离的 train/val/test。慢数据仍先保留证据，再同源小样本试制；交付应包含 manifest、schema、质检统计和转换配置。</p>
 <p>动作审计继续按 G0 推进；joint→EEF 标定不满足时先研究同平台 joint-relative 表示。H800 上 LIBERO 的 CPU OSMesa smoke test 可并行准备，但不作为离线数据整理的前置条件；执行效果的结论仍需要后续闭环验证。现有持久化 Swift 环境与启动方式见 <a href="#environment-details">环境说明</a>，目前已完成环境与合成样例训练检查，并选择/抽取 20 条 FineART episode 中的 100 个候选时刻，<strong>尚未完成 G0，也未生成正式 FAST/SLOW 数据集</strong>。</p>
 <p><strong>实验成立后</strong>：接入目标机器人仿真的<strong>同起点</strong>双动作干预，建设可重复的 hard-negative 数据和 <code>/think</code> vs <code>/no_think</code> 闭环对照；必要时用 RTX 仿真节点。最后再考虑增量真实纠错数据和 AReaL verified RL。</p>
 <p><strong>暂缓</strong>：在数据和验证链路未建立时贸然扩大训练预算、独立 DINO-WM/MoT/视频生成 WAM、一开始自建大规模场景、把预计成功写成环境 reward。选用 9B 本身不属于暂停项；现有启动器先支持 LoRA，是否全参训练另行评估。</p>
@@ -328,48 +328,246 @@
 </section><section class="section" id="design" aria-labelledby="design-title">
 <div class="section-head"><div><div class="overline">03 / MODEL & SUPERVISION</div><h2 id="design-title">同一个 VLM，四类监督与快慢输出</h2><p>区分实际后果、反事实分支和执行后的真实反馈。</p></div></div>
 <div class="panel" id="robot-interface">
-<h3>首轮动作协议与机器人使用说明</h3>
-<p><strong>当前选择：</strong>先用 FineART 同本体的关节相对动作完成 FAST SFT。关节通道规范现在固定；统一到末端 XYZ/姿态的几何表示作为可选扩展。事件分段、progress、机器人 prompt、能力保持与数值损失现在一起设计，实施时保留各自的对照开关。</p>
-<div class="tableWrap"><table class="tbl"><thead><tr><th>层次</th><th>首轮安排</th><th>何时需要几何模型</th></tr></thead><tbody>
-<tr><td>通道协议</td><td>明确左右顺序、通道名、单位、正负方向、夹爪编码、时间间隔、数值精度与增量参考点</td><td>直接做关节差分不需要 URDF；不能猜测尚未核实的物理单位</td></tr>
-<tr><td>关节空间分段</td><td>按已验证的夹爪信号、关节运动变化和子任务边界切段；保留时间与中间路径，压缩后检查还原误差</td><td>不要求 FK，但关节空间变化不自动等于末端转向</td></tr>
-<tr><td>末端动作原语</td><td>若选择 move x/y/z、末端旋转等指令，再从关节轨迹生成 EEF 标签</td><td>需要匹配的运动学、TCP 和坐标定义；使用相机坐标时还需外参</td></tr>
-<tr><td>跨本体训练/执行</td><td>显式记录 embodiment 与 adapter；关节增量不自动实现跨机器人复用</td><td>统一 EEF 是一种方案，也可设计带本体条件的独立适配；目标机器人仍要验证</td></tr>
+<h3>FAST v0：先定义接口与 prompt，再构造数据</h3>
+<p><span class="pill teal">2026-11-30 · 可审阅设计</span> <strong>先用 FineART 同本体的关节相对动作；保留真实多次尝试历史。</strong>现在明确输入、输出、时间、历史和标签来源，再用一条真实样本检查，随后审核 100 条候选。以下是 v0 草案，不是已经完成的批量训练集或实机控制器。事件分段、progress、能力保持与数值损失一起设计，统一末端几何仍为可选分支。</p>
+<div class="wm-flow"><div><strong>接口与 prompt</strong><br>固定含义和版本</div><span>→</span><div><strong>一条真实样本</strong><br>核对输入与还原</div><span>→</span><div><strong>100 条审阅</strong><br>检查事件与历史</div><span>→</span><div><strong>正式数据导出</strong><br>再进入 SFT</div></div>
+<p>操作定义保存在 <a href="../configs/fineart_fast_v0/profile.json">profile.json</a>、<a href="../configs/fineart_fast_v0/response.schema.json">response.schema.json</a>、<a href="../configs/fineart_fast_v0/data_recipe.json">data_recipe.json</a>；<a href="../configs/fineart_fast_v0/example.json">example.json</a> 是已有样本的具体审阅实例。这些是机器可读草案，方案正文仍只维护本 HTML。修改通道、参考点、节拍、历史含义或 horizon 时，需同步派生 profile、schema、prompt 和数据版本。</p>
+
+<h4>借鉴 nanoAstra：保留方法，按我们的数据改接口</h4>
+<div class="tableWrap"><table class="tbl"><thead><tr><th>取舍</th><th>采用的内容</th><th>我们的理由与改动</th></tr></thead><tbody>
+<tr><td>借鉴组织方式</td><td>固定机器人说明；每轮 task / state / images / 过去执行结果；结构化 progress + action</td><td>分别表达“机器是什么”“现在发生了什么”“下一步做什么”，使训练和推理共用约定。</td></tr>
+<tr><td>保留反馈语义</td><td>测量值与命令值分开；无动作执行、非法、失败、后续跳过分别记录；停止不等于成功</td><td>增加真实多次尝试及较早的关键反馈摘要；没有结果就留空，不把命令被接受当作抓取成功。</td></tr>
+<tr><td>改写动作词表</td><td>其 move / rotate / point / home / gripper 等末端命令，改成关节目标的连续增量</td><td>FineART 当前可直接核验 14 个记录通道。URDF、TCP、外参、夹爪映射未明确时，不照抄末端指令和厘米/度/0–1 夹爪尺度。</td></tr>
+<tr><td>重新实现校验</td><td>我们采用完整 JSON 与严格字段校验</td><td>nanoAstra 的 parse_reply 容忍外围文字并提取首个对象；我们的数值协议禁止额外对象、重复键、非法数值与不符长度。prompt 不承担程序校验的职责。</td></tr>
+<tr><td>新增数据约定</td><td>时序与增量参考点、历史来源、标注任务边界、版本与观测绑定、训练模板和数值精度</td><td>将数据转换、模型学习、动作解析与以后执行器的含义对齐；这些不是抄一个 system prompt 就能自动获得的能力。</td></tr>
 </tbody></table></div>
-<p>nanoAstra 的多源数据含机器人与手持夹爪，采用统一末端表示服务于共享动作语义；FineART 单本体关节路线可以先不做这一步。<a href="https://arxiv.org/html/2611.29338v1#S2.SS1" target="_blank" rel="noopener noreferrer">数据与几何处理依据</a> · <a href="https://huggingface.co/docs/lerobot/action_representations" target="_blank" rel="noopener noreferrer">关节/末端动作表示</a>。</p>
-<h4>固定 system：机器人与接口说明</h4>
-<p>让模型知道自己能控制什么、怎样表达动作。机器人本体、数值协议和动作能力由同一份带版本的 profile 生成 system 文本并供解析器校验，避免两边定义不一致；不是把整个 URDF 或硬件手册塞进上下文。</p>
-<div class="tableWrap"><table class="tbl"><thead><tr><th>固定内容</th><th>需要说明什么</th></tr></thead><tbody>
-<tr><td>本体与通道</td><td>robot/profile ID、schema 版本、双臂布局、14 个记录通道的名称与顺序。14 是数据通道数，不直接等同于 14 个独立旋转自由度。</td></tr>
-<tr><td>数值协议</td><td>每通道单位、正方向、归一化/反归一化、夹爪映射；逐步增量与固定起点偏移必须明确选定。</td></tr>
-<tr><td>动作与时间</td><td>允许的操作、参数形状、双臂同步、控制周期/每段时长、段间顺序、单次最大步数、停止语义。</td></tr>
-<tr><td>图像输入</td><td>附图顺序：cam_high、cam_low、cam_left_wrist、cam_right_wrist；各自用途、时间戳和缺失视角的表示。</td></tr>
-<tr><td>约束与结果</td><td>从硬件/适配器获得的关节与速度限制、执行结果字段、非法/失败动作处理。数据统计范围不冒充机械限位；停止请求不等同于任务成功。</td></tr>
-<tr><td>输出格式</td><td>FAST 使用模型模板的非思考模式；输出固定 JSON，progress 为短子任务文字或关闭作对照，动作只包含允许字段。</td></tr>
+<p>依据：已核对的 <a href="https://github.com/Hugo-AGI/nanoAstra/blob/5a99fb76664c51df95843fda4fa6cbd69e7edc12/nanoastra/prompt.py" target="_blank" rel="noopener noreferrer">nanoAstra prompt.py（固定 commit 5a99fb7）</a>。其公开代码提供 prompt 与推理侧接口，不能当作已公开的完整训练数据构造流水线。此处为借鉴后独立设计，未原样复制其机器人参数或命令集合。</p>
+
+<h4 id="history-context">多次真实尝试：现在预留，按可验证记录填充</h4>
+<p><strong>需要历史。</strong>同样是夹爪靠近物体，第一次接近、连续抓空后重试、刚发生滑落，可能需要不同的动作。v0 设计保留最近 2 次可确认尝试，以及更早的重要反馈摘要（初始上限 600 字符，后续按 token 成本验证）。这两个数量是设计参数，不是已测最优值；当前观测始终作为最新依据。</p>
+<div class="tableWrap"><table class="tbl"><thead><tr><th>历史字段</th><th>记录内容</th><th>来源与约束</th></tr></thead><tbody>
+<tr><td>attempt_id / 时间 / 意图</td><td>何时尝试、当时希望完成什么</td><td>由真实执行日志或明确审阅的尝试边界建立；每一个固定时间窗不自动算一次尝试。</td></tr>
+<tr><td>实际执行动作</td><td>动作表示、真正执行的前缀、执行步数与跳过步数；必要的起止目标与动作摘要</td><td>计划但未执行的后缀不能写成已执行。完整数值轨迹保留在 sidecar，压缩摘要明确 path_omitted，不能声称保留了完整路径。</td></tr>
+<tr><td>命令状态</td><td>accepted / completed / failed / invalid / skipped / unknown</td><td>completed 表示该命令序列执行完毕，不代表物体目标达成；数据里没有控制器反馈时用 unknown 或 unavailable。</td></tr>
+<tr><td>观察到的物理结果</td><td>目标得到支持 / 未得到支持 / 证据不足，配结果图像或日志的 evidence ID</td><td>必须来自尝试之后、当前时刻之前的实际观测。记录“物体仍在桌面”等事实；不能把模型预测或 subtask 文本当成结果。</td></tr>
+<tr><td>失败原因</td><td>可核实的原因；默认 null</td><td>“未抓起”不自动推出“摩擦不够”。不确定猜测若需保留，另标 hypothesis，不混入事实摘要。</td></tr>
+<tr><td>较早反馈摘要</td><td>截至哪个时刻、仍相关的事实、证据索引</td><td>按时间增量维护，不能读完整 episode 再倒填早期上下文。环境 reset 后清空；不同 episode 不拼成真实连续尝试。</td></tr>
 </tbody></table></div>
-<p>当前数据 schema 已确认的通道顺序如下。每个名称来自发布字段，具体机械语义与单位仍以目标硬件/适配器核实为准：</p>
-<pre><code>channels[0:7] (left):
-  left_shoulder_pan, left_shoulder_lift, left_elbow_flex,
-  left_wrist_angle, left_wrist_rotate, left_gripper, left_gripper_finger
-channels[7:14] (right):
-  right_shoulder_pan, right_shoulder_lift, right_elbow_flex,
-  right_wrist_angle, right_wrist_rotate, right_gripper, right_gripper_finger</code></pre>
-<h4>每轮 user：新观测与已发生历史</h4>
-<pre><code>task: 当前任务
-observation_time: 本轮观测时间
-images: 按 profile 固定顺序附上当前画面
-state: 当前 14 通道状态，并明确数值来源
-last_executed_actions: 上轮实际已执行的动作
-last_result: 执行成功 / 失败 / 未执行，以及可用反馈
-history: 必要的已发生动作和观测摘要</code></pre>
-<p>当前状态与上次命令目标分开记录。学生输入不包含未来帧、未来子任务时间轴、未执行动作的结果；若目标是预测 progress，当前人工子任务应作为标签，不能无声明地作为提示输入。子任务条件执行可作为另一种明确标记的实验。</p>
-<h4>首轮动作词表（设计草案，执行适配器尚待实现）</h4>
-<ul><li><code>joint_delta_chunk</code>：14 通道的同步增量序列，附明确节拍。第一步参照本轮初始状态，后续步参照前一个目标；若改用固定起点偏移，使用另一种明确的 representation，不能混用。</li>
-<li><code>hold</code>：保持目标与明确时长，可由零增量序列表达。</li>
-<li>夹爪相关通道先保留原始数值；核实开闭方向和尺度后，才增加独立 <code>gripper_open/close</code> 原语。</li>
-<li>未实现 EEF 适配前，不向模型宣称支持 <code>move_xyz</code>、末端 <code>rotate</code> 等操作。完成/停止是状态请求，环境 verifier 决定任务是否成功。</li></ul>
-<p>解析器还原目标、执行器按时间控制、环境返回新观测，共同组成闭环。system prompt 是学习条件，结构、数值与接口约束仍由程序检查。nanoAstra 也将固定机器人/坐标/图像/动作说明与每轮任务/状态/执行结果分开，见<a href="https://github.com/Hugo-AGI/nanoAstra/blob/main/nanoastra/prompt.py" target="_blank" rel="noopener noreferrer">官方 prompt 实现</a>。</p>
-<p><strong>已知与待核实：</strong>目前已确认记录为 14 通道、30 FPS，20 条所选轨迹中 action[t] 与 state[t+1] 相等；一条样本的相对动作数值还原通过。每通道物理单位、独立机械自由度、硬限位、夹爪映射和目标控制器尚需核实。已知字段足以继续离线格式设计；不能据此宣称实机执行适配已经完成。</p>
+<p><strong>FineART 先怎么做：</strong>可从 t 之前的连续轨迹提供 demonstration_tail，但这只是示教历史；无明确结果证据时，不合成失败、重试次数或执行成功。若实际视频包含抓空、掉落、重新调整，可审阅后形成“尝试→已观察结果→后续调整”的样本。必须按每个决策时刻截断历史，失败之后的恢复动作只能成为后续样本的标签，不能提前进入失败前输入。</p>
+<p><strong>训练与评测一起考虑：</strong>比较 current-only、真实示教历史、经核实的尝试/反馈历史；报告各类数据实际数量。专家示教历史与模型自身试错有分布差异，初版策略产生真实执行日志后再补恢复数据。没有失败样本时，只能说接口支持历史，不能宣称已经学会从失败中恢复。v0 默认历史为文本和结构化数值；增加历史图像时需另定义带时间的图像槽位，避免打乱当前四视角顺序。</p>
+
+<h4>三类 prompt，各自只做该做的事</h4>
+<div class="tableWrap"><table class="tbl"><thead><tr><th>类型</th><th>允许看到什么</th><th>产出 / 不承担的职责</th></tr></thead><tbody>
+<tr><td>策略 prompt</td><td>固定机器人 profile；总任务；当前四视角、state；截至 t 的真实历史与反馈</td><td>短 progress + 动作。当前人工 subtask 是预测目标，不默认放进 user；若使用外部子任务指令，另建 subtask-conditioned 对照。</td></tr>
+<tr><td>FAST 审阅 prompt</td><td>当前及历史真实观测；待核对的原始 subtask 意图；有来源的过去尝试</td><td>事实、证据引用、不确定项和标签冲突。不能生成动作数值、补编失败或判定未经验证的成功。</td></tr>
+<tr><td>未来标签 prompt</td><td>另一个任务，才允许读取 t 后真实视频与状态</td><td>以后少量试制真实后果标签，允许 unknown；不与 FAST 事实审阅共用输入。预测未来的学生仍看不到后续证据；没执行过的替代动作没有反事实真值。</td></tr>
+</tbody></table></div>
+<p>FAST 不需要先给每个画面生成长描述。原始 subtask 已有可用意图时直接保留；新增视觉标注只帮助审核、事件解释和有证据的历史反馈。所有数值 action 由确定性转换产生。审阅模型输出只是候选，不是执行器 verifier。</p>
+<details class="wm-details" id="policy-prompt-details"><summary>策略 system prompt：由 profile 填充的具体预览</summary>
+<p>源模板：<a href="../configs/fineart_fast_v0/policy_system.template.txt">policy_system.template.txt</a>。英文是首轮候选版本，任务及已有 FineART subtask 保持原文；中文任务可后续独立评测，避免本轮额外引入改写标签。</p>
+<pre><code>You control the robot described by profile fineart_joint14_fast_v0_draft. Use the current images, recorded state, task and available past feedback to choose the next action chunk.
+
+ROBOT AND OBSERVATIONS
+The interface has 14 recorded channels. This does not establish the number of independent mechanical degrees of freedom.
+Channel order: left_shoulder_pan, left_shoulder_lift, left_elbow_flex, left_wrist_angle, left_wrist_rotate, left_gripper, left_gripper_finger, right_shoulder_pan, right_shoulder_lift, right_elbow_flex, right_wrist_angle, right_wrist_rotate, right_gripper, right_gripper_finger
+Current image order: cam_high, cam_low, cam_left_wrist, cam_right_wrist
+All current images refer to the observation time. No metric camera frame or end-effector transform is supplied.
+Values use the dataset&#x27;s original channel scales. Physical units, mechanical limits and gripper mappings are unverified. Do not reinterpret them as degrees, radians, centimeters or normalized gripper openings. State provenance is supplied separately; recorded state is not proof of measured actuator feedback.
+
+ACTION CONTRACT
+The only action type is joint_delta_chunk: exactly 6 rows of 14 simultaneous channel deltas, in chronological order, at 30 samples per second.
+The first row is relative to the supplied current state q0. Every subsequent row is relative to the preceding target, not a fresh measured state. Reconstruct target[k] = q0 + sum(deltas[0:k+1]). All channels in one row share one target time. A zero row holds the preceding target; a zero first row holds q0.
+Use JSON numbers with at most 6 fractional digits. Positive numbers have no leading plus sign. Do not emit NaN, Infinity, strings for numbers, move/rotate/home commands or a separate gripper instruction.
+
+HISTORY AND FEEDBACK
+Current observations are authoritative. History may contain recorded demonstration context, actual execution attempts and an older evidence-backed summary. These are different sources.
+Use actual attempts to avoid repeating an action whose observed result was unsuitable. Check what was executed, what was skipped, and what was observed afterwards. An accepted command does not prove a successful grasp or subtask. A demonstration segment alone does not establish a failure, retry or controller result. Missing history is unknown, not proof that no prior attempt occurred.
+History summaries preserve their time range, source and uncertainty. Do not treat previous intentions or model predictions as observations. Reassess old feedback against current images; do not infer a failure cause from an unsupported guess.
+
+RESPONSE
+Return exactly one JSON object with keys progress and action. progress is a short current subtask intention, not a success assertion, visual caption or reasoning trace; use null when no intention is supported. action has exactly type and deltas; type must be joint_delta_chunk.
+No extra keys, prose, Markdown fences, future predictions or reasoning. The model template supplies non-thinking framing separately.
+</code></pre>
+</details>
+<details class="wm-details" id="annotation-prompt-details"><summary>FAST 审阅 prompt：事实和证据，禁止制造动作标签</summary>
+<p><a href="../configs/fineart_fast_v0/annotation_review.template.txt">模板</a> · <a href="../configs/fineart_fast_v0/annotation.schema.json">审阅输出 schema</a>。程序还需检查 evidence ID 是否存在、时间是否不晚于 t；schema 本身不能验证证据真实性。</p>
+<pre><code>Review one robot observation for dataset annotation. You are not the action controller.
+
+INPUT
+- Overall task and observation time t.
+- Current images in the provided camera order, with evidence IDs and timestamps.
+- Optional real observations/history at times &lt;= t, with provenance.
+- The dataset&#x27;s active subtask at t, supplied as intent_to_review; it is an intention, not proof of completion.
+No future images, future subtask schedule, future actions or outcome labels are supplied to this FAST review task. If an input violates that boundary, return input_valid=false with an issue and do not label visual facts.
+
+WHAT TO DO
+Keep the original subtask text. Judge whether the visible evidence contradicts it; compatible does not mean completed or uniquely inferable from the image. If ambiguous, mark insufficient_evidence.
+List only short, decision-relevant visible facts. Reference supplied image/history evidence IDs for each fact; every reference must be at or before t. Describe motion only when time-ordered observations show it. Occlusion, uncertain contact and unobserved outcomes remain unknown. Gripper opening alone is not proof of a grasp.
+For historical attempts, distinguish an executed action, command status, observed physical outcome and an inferred failure cause. Do not invent attempts, retry counts, completion, causal explanations, camera geometry or numerical actions. A continuous teleoperation trace does not automatically contain a failed attempt.
+
+OUTPUT
+One JSON object following annotation.schema.json:
+input_valid; input_issues; subtask_review {verdict, note}; visible_facts [{text, evidence_ids}]; uncertainties.
+Verdict is compatible, contradicted or insufficient_evidence. Notes are brief evidence summaries, not reasoning traces. No action vectors, replacement training targets, task-success labels or speculative future outcomes.
+The output is a review candidate. A deterministic exporter preserves action values and decides whether a sample can enter training. It never treats this review as an environment verifier.
+</code></pre>
+</details>
+
+<h4>动作定义：先锁定参考点与时间</h4>
+<p>14 是记录通道数，不等于已确认 14 个独立机械自由度。顺序如下；各通道物理单位、轴方向、耦合、硬限位与夹爪编码仍待硬件或发布说明核实，不能把全部通道当成弧度。</p>
+<pre><code>left:  shoulder_pan, shoulder_lift, elbow_flex,
+       wrist_angle, wrist_rotate, gripper, gripper_finger
+right: shoulder_pan, shoulder_lift, elbow_flex,
+       wrist_angle, wrist_rotate, gripper, gripper_finger</code></pre>
+<p><strong>v0 审阅默认：</strong>30 Hz、连续 H=6 步，共覆盖 0.2 秒；每步同步输出 14 个通道。H=3 / 15 / 30 作为独立 profile 对照。horizon 是实验配置，不能根据未来事件结束位置偷偷传给模型。episode 尾部不足 H 步的样本先排除，不把截断当作任务完成。</p>
+<pre><code>q0 = 本轮输入的当前 state
+A[k] = 源 action[t+k]，k = 0 ... H-1
+D[0] = A[0] - q0
+D[k] = A[k] - A[k-1]，k &gt; 0
+还原：A_hat[k] = q0 + sum(D[0:k+1])
+名义目标时刻：t + (k+1)/30</code></pre>
+<p>已选 20 条轨迹中 action[t] = state[t+1]，支持本轮离线“下一记录状态”对齐；不证明控制器延迟、反馈来源或整个数据集都一样。逐步增量与固定起点偏移是不同表示；本版固定逐步增量。若实测跟踪有误差，不能把每个 D[k] 临时加到新测得的位置上，否则改变了轨迹含义，应由适配器报告偏差并重新观察/规划。</p>
+<p>零向量表示保持前一个目标，第一步零向量保持 q0；夹爪先按原始通道数值保留，不增加未经映射的 open/close。v0 不开放 home、move_xyz、rotate 或 done；未来加入停止请求时，需要明确终止监督来源，停止也不能等同于成功。直接关节差分不需要 URDF；末端几何分支才需要匹配的运动学、TCP 与相关坐标信息。参见 <a href="https://huggingface.co/docs/lerobot/action_representations" target="_blank" rel="noopener noreferrer">LeRobot 动作表示说明</a>。</p>
+<p><strong>序列化：</strong>动作暂用原始尺度，6 位小数是格式试验，不是已验证的物理精度。实际训练串建议固定小数位、不用科学计数法、去掉负零；JSON 正数不带前导 +。输入 q0 保留源浮点精度，并以实际渲染进输入的 q0 生成首个差分，避免输入/标签的锚点不同。配置 JSON 中数值的显示形式与最终训练字符串分开。</p>
+
+<h4>真实样例：当前输入、过去轨迹、下一段目标</h4>
+<p>episode 8365 / frame 253 / 8.433 秒，总任务 <code>Sort &amp; place blocks by color</code>。四张图片从已有样本目录解析，不把图像 bytes 提交到仓库。当前人工 subtask <code>Put the right blue block into the yellow bin</code> 仅作为 progress 标签；不代表已成功抓起或放入。</p>
+<details class="wm-details" id="contract-example-details"><summary>展开具体输入与 6×14 输出（无省略号，便于检查）</summary>
+<p>以下 user 摘要中的图像引用需要在导出时转换成实际图片附件；它不是可直接训练的 Swift JSONL。state、目标与历史字段均来自本地记录，历史 frames 247–252 早于本轮观测。原始历史缺少执行结果，所以 recent_attempts 为空，并明确是 demonstration_tail_only。</p>
+<pre><code>{
+  &quot;task&quot;: &quot;Sort &amp; place blocks by color&quot;,
+  &quot;observation_time&quot;: 8.433333396911621,
+  &quot;state&quot;: {
+    &quot;values&quot;: [
+      0.21839475631713867,
+      0.8196587562561035,
+      0.5014495849609375,
+      -0.27338576316833496,
+      -0.5448196530342102,
+      -0.7532809376716614,
+      0.016275864094495773,
+      -0.1778726875782013,
+      1.0608997344970703,
+      0.6010099649429321,
+      -0.7640106081962585,
+      -0.19687236845493317,
+      0.269133061170578,
+      0.021946191787719727
+    ],
+    &quot;source&quot;: &quot;observation.state_as_recorded&quot;,
+    &quot;measured_feedback_verified&quot;: false,
+    &quot;commanded_target&quot;: null
+  },
+  &quot;images&quot;: [
+    {
+      &quot;camera&quot;: &quot;cam_high&quot;,
+      &quot;asset_ref&quot;: &quot;samples/ep08365_f000253/current_cam_high.jpg&quot;,
+      &quot;evidence_id&quot;: &quot;current:cam_high&quot;,
+      &quot;timestamp&quot;: 8.433333396911621
+    },
+    {
+      &quot;camera&quot;: &quot;cam_low&quot;,
+      &quot;asset_ref&quot;: &quot;samples/ep08365_f000253/current_cam_low.jpg&quot;,
+      &quot;evidence_id&quot;: &quot;current:cam_low&quot;,
+      &quot;timestamp&quot;: 8.433333396911621
+    },
+    {
+      &quot;camera&quot;: &quot;cam_left_wrist&quot;,
+      &quot;asset_ref&quot;: &quot;samples/ep08365_f000253/current_cam_left_wrist.jpg&quot;,
+      &quot;evidence_id&quot;: &quot;current:cam_left_wrist&quot;,
+      &quot;timestamp&quot;: 8.433333396911621
+    },
+    {
+      &quot;camera&quot;: &quot;cam_right_wrist&quot;,
+      &quot;asset_ref&quot;: &quot;samples/ep08365_f000253/current_cam_right_wrist.jpg&quot;,
+      &quot;evidence_id&quot;: &quot;current:cam_right_wrist&quot;,
+      &quot;timestamp&quot;: 8.433333396911621
+    }
+  ],
+  &quot;history&quot;: {
+    &quot;availability&quot;: &quot;demonstration_tail_only&quot;,
+    &quot;recent_attempts&quot;: [],
+    &quot;older_summary&quot;: null,
+    &quot;demonstration_tail&quot;: {
+      &quot;source&quot;: &quot;recorded_demonstration&quot;,
+      &quot;evidence_id&quot;: &quot;past:frames247-252&quot;,
+      &quot;start_time&quot;: 8.233333587646484,
+      &quot;end_time&quot;: 8.399999618530273,
+      &quot;recorded_steps&quot;: 6,
+      &quot;first_recorded_target&quot;: [
+        0.21839475631713867,
+        0.8196002244949341,
+        0.5014495849609375,
+        -0.2744716703891754,
+        -0.5665821433067322,
+        -0.7551308274269104,
+        0.016275864094495773,
+        -0.41493844985961914,
+        1.1628031730651855,
+        0.7194094657897949,
+        -0.7722972631454468,
+        -0.2582350969314575,
+        0.15523669123649597,
+        0.02190861478447914
+      ],
+      &quot;last_recorded_target&quot;: [
+        0.21839475631713867,
+        0.8196587562561035,
+        0.5014495849609375,
+        -0.27338576316833496,
+        -0.5448196530342102,
+        -0.7532809376716614,
+        0.016275864094495773,
+        -0.1778726875782013,
+        1.0608997344970703,
+        0.6010099649429321,
+        -0.7640106081962585,
+        -0.19687236845493317,
+        0.269133061170578,
+        0.021946191787719727
+      ],
+      &quot;path_omitted&quot;: true,
+      &quot;controller_result&quot;: null,
+      &quot;observed_outcome&quot;: null
+    }
+  },
+  &quot;last_execution_result&quot;: {
+    &quot;status&quot;: &quot;unavailable&quot;,
+    &quot;reason&quot;: &quot;no controller feedback in this sample&quot;
+  }
+}</code></pre>
+<p>assistant JSON 正文如下。空 think 由 Qwen3.5 的模板非思考模式统一处理，不在 JSON 里造 think 字段，也不重复手工加前缀。</p>
+<pre><code>{
+  &quot;progress&quot;: &quot;Put the right blue block into the yellow bin&quot;,
+  &quot;action&quot;: {
+    &quot;type&quot;: &quot;joint_delta_chunk&quot;,
+    &quot;deltas&quot;: [
+      [0.000000, -0.000059, 0.000000, 0.001655, 0.005647, 0.006967, 0.000000, 0.046301, -0.010717, -0.007918, -0.007159, 0.020149, 0.034391, 0.000002],
+      [0.000000, 0.000170, 0.000170, 0.001455, 0.005891, 0.009155, 0.000000, 0.045933, -0.007845, -0.000570, 0.003094, 0.023794, 0.028846, 0.000003],
+      [0.000000, 0.000212, -0.000047, 0.000123, 0.006613, 0.011346, 0.000000, 0.039615, -0.008887, 0.001582, 0.013454, 0.020745, 0.036290, 0.000003],
+      [0.000000, 0.000000, 0.000259, 0.000051, 0.007815, 0.008833, 0.000000, 0.034150, -0.005978, 0.001874, 0.005358, 0.022096, 0.041394, 0.000000],
+      [0.000000, 0.000000, 0.000000, -0.000173, 0.007451, 0.004257, 0.000000, 0.029960, -0.002258, 0.000077, 0.000002, 0.014351, 0.042530, 0.000005],
+      [0.000000, 0.000000, 0.000000, 0.000000, 0.006833, 0.004952, 0.000000, 0.025367, 0.002065, 0.000000, -0.001857, 0.009806, 0.044811, 0.000017]
+    ]
+  }
+}</code></pre>
+<p>6 位小数后，将 6×14 个差分从原始 q0 累加还原，本例最大绝对误差为 <code>1.286488295e-06</code>（原始通道尺度）。这个检查验证格式转换，不验证实机精度。模型并未生成此标签；它由源 action 计算。</p>
+</details>
+
+<h4>事件与压缩：同一套设计内做对照</h4>
+<p>训练决策点采用事件附近采样加均匀覆盖，初始设计各占一半，审核后调整；保留子任务切换、关节运动变化、停顿。夹爪事件必须先确认对应通道及方向；关节方向变化不自动解释成末端转向。离线可利用未来轨迹确定监督段，但模型输入和在线重规划触发只能用已发生信息。当前 100 条候选仍是固定时刻抽样，不冒充事件采样集。</p>
+<p>v0 的 6×14 连续增量作为还原参考；事件压缩另定义 <code>joint_keyframe_segment</code>：每段含整数 <code>duration_ticks</code> 和 14 通道的 <code>delta_endpoint</code>，以 30 Hz 线性插值到下一个关键目标；首段参照 q0，后续段参照上一关键目标。总 tick 数、事件点和夹爪时间保留，每段 1 tick 时退化为连续表示。不能只留整段起终点、丢掉中间避障或接触路径。</p>
+<p>压缩采用前检查每通道轨迹与速度误差、事件时刻误差，再比较 token 数、完整回复时延与闭环结果。物理误差容许值未校准前，压缩保持候选状态，不覆盖原始标签。空 think 不保证高频控制：H=6 仍有 84 个动作数值，H=30 则有 420 个。需要实际测完整 JSON 的 p50/p95 时延、重观察频率和执行等待，不能把 30 Hz 数据误称为 VLM 30 次/秒推理。</p>
+
+<h4>从训练消息到执行反馈的约定</h4>
+<ul>
+<li><strong>输入分层：</strong>system 由 profile 和模板生成；user 为当前任务/四视角/state/真实历史；assistant 为 JSON 标签。source revision、episode、split、未来证据、teacher review 放 sidecar，只按字段白名单导出输入，不能直接序列化整条原始记录。</li>
+<li><strong>历史监督：</strong>过去的信息作为 user 上下文，不重复算作当前 assistant 标签。单轮样本只监督当前 progress/action；缺失 progress 使用 null，action-only 消融派生独立 schema，不能任意缺字段。预测 progress 时不输入它的人工答案。</li>
+<li><strong>模板与损失：</strong>训练/推理统一非思考 framing，检查实际 token 和 loss mask。通用 VL 保留自己的问答 prompt；数值损失只作用于 action 数值，检查正负号、小数位、tokenizer 对齐和 packing 后权重。混合比例和损失权重依据小样审计与验证集选择，不照搬论文比例。现有启动器仍是 CE LoRA，不代表完整配方已实现。</li>
+<li><strong>响应绑定：</strong>host 保存 request ID、profile hash、观测时间与 q0；不让模型反复生成这些元数据。完整 JSON、字段、有限数值、精度、维度、版本和观测有效性通过后，才还原目标；机械限位和速度限制由已验证 adapter 检查，不能用数据 min/max 代替。</li>
+<li><strong>执行闭环：</strong>首次采用完整解析后再执行的可核验路径，流式执行另做实验。若只执行前 K 步便重观察，废弃旧后缀，按新 q0 重新规划。非法/失败结果保留已执行前缀并跳过剩余段；不把跳过段记入历史。模型之外的执行器负责超时和停止。</li>
+</ul>
+<p><strong>下一阶段门槛：</strong>先审阅本例的任务、意图、历史与动作还原，再核查 100 条的标签冲突、真实尝试/失败覆盖和输出长度；正式导出前按 episode 划分并冻结版本。离线协议设计和格式试验可以继续；实机执行还需确认每通道单位、机械自由度/耦合、夹爪映射、硬限位与控制器。当前不把这些未知量编进 prompt。</p>
 </div>
 <div class="panel"><div class="wm-document"><h3 id="design-heading-0">核心问题与架构边界</h3>
 <p><strong>目标：</strong>基于一个原生多模态 VLM（首轮可用 Qwen3.5-9B，模型规模可配置，不以 2B 为前置条件）逐步学习：当前进度 → 可执行动作；给定候选动作 → <strong>语言空间的实际未来后果</strong>；候选后果 → 选择；执行后观察 → 偏差纠正。目标是让<strong>同一权重</strong>在 <code>/no_think</code> 直接行动和 <code>/think</code> 先预测再行动之间切换，后续可使用 AReaL 接入环境 verified RL。当前先准备 FAST 数据与 SFT，完整快慢联合能力仍待训练和验证。</p>
@@ -732,7 +930,7 @@ Qwen3.5 的线性注意力先使用 Transformers 的 PyTorch fallback；正式�
    固定 seed；先按 episode 划 train/val/test，再抽窗口，另设 held-out tasks。
    同一 episode 的四路相机、不同窗口都在同一 split；保存源版本、文件大小/校验和、
    episode ID、时间范围、相机和转换配置。DROID 与 Bridge 后续再做跨域扩展。</li>
-<li><strong>统一时间轴</strong>：首轮使用 cam_high + 一路腕部视角；视频解码时间使用
+<li><strong>统一时间轴</strong>：v0 审阅固定当前四视角，减视角作为独立配置对照；视频解码时间使用
    <code>videos/&lt;camera&gt;/from_timestamp + episode 内 timestamp</code>，不可把 frame_index 当文件内全局帧号。
    原始 timestamp 与 30 FPS 名义时间存在偏差，需核对实际同步误差。
    <code>language_persistent</code> 保存整条时间轴，当前标签仅取 <code>timestamp &lt;= t</code> 的 active subtask，
@@ -740,9 +938,8 @@ Qwen3.5 的线性注意力先使用 Transformers 的 PyTorch fallback；正式�
 <li><strong>R0 / R1</strong>：R0 固定时间窗，将 14D joint action chunk 串行化；
    R1 使用子任务切换、夹爪变化、停顿/转向定义事件段，输出 joint-relative 段动作和 progress。
    先核对 state/action 的时间滞后、数值单位、关节名与控制器含义，不能只凭字段名断言它是可执行目标。
-   本地初检 episode 0/1/2 中（排除最后一帧），<code>action[t]</code> 与 <code>state[t+1]</code> 的绝对差均值均为 0；
-   这提示必须核实发布方的 action 构造方式，不能直接将这些数值解释为原始控制器命令。
-   此结论只覆盖上述三条 episode，不能外推整个数据集。
+   已选 20 条 episode 中（排除最后一帧），<code>action[t]</code> 与 <code>state[t+1]</code> 相等；
+   这支持离线下一记录状态的对齐，但不能直接将这些数值解释为已验证的原始控制器命令，也不能外推整个数据集。
    保存原始浮点值与归一化统计，避免在评测中丢失数值精度。</li>
 <li><strong>R2 / R3 门槛</strong>：R2 必须拿到正确 URDF、FK/IK、夹爪标定和坐标系，
    与 R1 使用同一批决策点做对照；缺失时停留在 joint-relative 表示。
@@ -752,11 +949,8 @@ Qwen3.5 的线性注意力先使用 Transformers 的 PyTorch fallback；正式�
    D3 需在支持同状态恢复与结果核验的目标仿真中执行分支，D4 需有执行后观测及纠错证据。
    不用教师模型猜测填补这些真值，具体阶段见<a href="#data-plan">数据合成顺序</a>。</li>
 </ol>
-<p>转换后的训练文件使用 Swift <code>messages</code> + <code>images</code> 格式，image 路径建议写为挂载盘绝对路径：</p>
-<pre><code class="language-json">{"messages":[{"role":"user","content":"&lt;image&gt; Task: ... Current joint state: ..."},{"role":"assistant","content":"{\"action_chunk\": [[...]]}"}],"images":["/mounted/path/to/frame.jpg"]}
-</code></pre>
-<p>这是结构示意，省略号不能直接当训练数据。原始数值、episode、时间和 split 记录在 sidecar manifest，
-action/progress 输出采用统一 schema；future frame 仅用于构造标签，不进入当前 policy 的输入。</p>
+<p>转换后的训练文件使用 Swift <code>messages</code> + <code>images</code> 格式：system 为机器人说明，user 含四个图像槽位和当前/历史上下文，assistant 为统一动作 JSON。正式导出需将图片引用解析为挂载盘上的实际路径。具体字段、真实数值与非思考模板约定以<a href="#robot-interface">FAST v0 接口设计</a>为准，历史试验中的 action_chunk 简写不作为当前协议。</p>
+<p>原始数值、episode、时间、split 和 future evidence 在 sidecar 保存；不能把整份 sidecar 或未来子任务时间轴写进 policy 输入。当前已有 profile/schema/prompt 与单条审阅样例，批量 exporter、执行器与完整训练配方尚待实现。</p>
 <p>本地只读抽检：</p>
 <pre><code class="language-bash">source scripts/wm_env.sh
 python tools/data/inspect_lerobot_local.py \

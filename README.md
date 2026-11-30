@@ -10,7 +10,8 @@
 
 - [快慢数据制作顺序](reports/nanoastra_fineart_semantic_world_model_roadmap.html#data-plan)
 - [来源数据与官方链接](reports/nanoastra_fineart_semantic_world_model_roadmap.html#datasets)
-- [首轮动作协议与机器人使用说明](reports/nanoastra_fineart_semantic_world_model_roadmap.html#robot-interface)
+- [FAST v0：机器人接口、prompt 与真实尝试历史](reports/nanoastra_fineart_semantic_world_model_roadmap.html#robot-interface)
+- [机器可读接口草案与真实样例](configs/fineart_fast_v0/)：profile、输出 schema、控制/审阅 prompt 和构造配方；尚未批量标注或实机执行。
 - [环境与云侧启动](reports/nanoastra_fineart_semantic_world_model_roadmap.html#runtime)
 
 原 Markdown 方案与数据清单仅保留历史链接入口，不再维护第二份方案正文。通用 WorldModel / JEPA / Predictor 调研仍由独立的 `index.html` 维护。

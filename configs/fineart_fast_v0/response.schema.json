@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FineART FAST v0 draft response, H=6",
+  "description": "Shape validation only. Profile, finite-value, precision, provenance and execution checks remain required.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "progress",
+    "action"
+  ],
+  "properties": {
+    "progress": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "deltas"
+      ],
+      "properties": {
+        "type": {
+          "const": "joint_delta_chunk"
+        },
+        "deltas": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "items": {
+            "type": "array",
+            "minItems": 14,
+            "maxItems": 14,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    }
+  }
+}

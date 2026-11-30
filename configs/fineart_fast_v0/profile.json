@@ -1,0 +1,223 @@
+{
+  "profile_id": "fineart_joint14_fast_v0_draft",
+  "contract_version": "0.1.0-draft",
+  "status": "offline_design_review_only",
+  "controller_executable_verified": false,
+  "source": {
+    "dataset": "lerobot/FineART",
+    "revision": "15746b76ddc21ffd38d73888fefe2e7a1496385b",
+    "nanoastra_reference_commit": "5a99fb76664c51df95843fda4fa6cbd69e7edc12",
+    "nanoastra_reference_url": "https://github.com/Hugo-AGI/nanoAstra/blob/5a99fb76664c51df95843fda4fa6cbd69e7edc12/nanoastra/prompt.py",
+    "relationship": "Independent joint-space design informed by the prompt structure; not a copy of its EEF command interface."
+  },
+  "robot": {
+    "recorded_channel_count": 14,
+    "independent_mechanical_dof": null,
+    "channel_names": [
+      "left_shoulder_pan",
+      "left_shoulder_lift",
+      "left_elbow_flex",
+      "left_wrist_angle",
+      "left_wrist_rotate",
+      "left_gripper",
+      "left_gripper_finger",
+      "right_shoulder_pan",
+      "right_shoulder_lift",
+      "right_elbow_flex",
+      "right_wrist_angle",
+      "right_wrist_rotate",
+      "right_gripper",
+      "right_gripper_finger"
+    ],
+    "physical_units": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "positive_axis_definitions": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "hard_position_limits": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "velocity_limits": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "gripper_mapping": null,
+    "channel_coupling": null,
+    "controller_adapter": null,
+    "numeric_scale": "source_channel_values_unchanged"
+  },
+  "observations": {
+    "camera_order": [
+      "cam_high",
+      "cam_low",
+      "cam_left_wrist",
+      "cam_right_wrist"
+    ],
+    "required_current_images": 4,
+    "history_images_in_v0": false,
+    "state_count": 14,
+    "state_source": "observation.state_as_recorded",
+    "state_is_verified_sensor_feedback": false,
+    "commanded_state_is_separate": true,
+    "missing_state_or_camera": "exclude_offline_sample_or_reobserve_online; never zero-fill silently"
+  },
+  "action": {
+    "type": "joint_delta_chunk",
+    "representation": "sequential_target_delta",
+    "sample_hz": 30,
+    "horizon_steps": 6,
+    "horizon_seconds": 0.2,
+    "first_reference": "current_state_q0",
+    "later_reference": "previous_target",
+    "source_label": "action[t+k]",
+    "offline_target_time": "t+(k+1)/30",
+    "time_basis": "nominal dataset successor-state convention, not verified actuator latency",
+    "decode": "target[k] = q0 + cumulative_sum(deltas)[k]",
+    "synchronous_channels": true,
+    "normalization": "none",
+    "decimal_places": 6,
+    "state_precision": "preserve source float precision",
+    "precision_status": "format trial; physical accuracy tolerance not yet calibrated",
+    "hold": "zero delta row; no separate opcode",
+    "terminal_action_enabled": false,
+    "horizon_status": "review default; compare 3/6/15/30 with separate versioned profiles"
+  },
+  "progress": {
+    "semantics": "current_subtask_intention",
+    "source": "active_subtask_at_t",
+    "unknown_value": null,
+    "max_characters": 160,
+    "is_task_success": false,
+    "input_contains_ground_truth_subtask": false,
+    "ablation": "action-only uses a derived profile/schema, not random field omission"
+  },
+  "history": {
+    "recent_attempt_limit": 2,
+    "older_summary_max_characters": 600,
+    "empty_meaning": "unavailable_or_no_verified_records; not zero prior attempts",
+    "sources": [
+      "recorded_demonstration",
+      "runtime_execution_log",
+      "reviewed_observation"
+    ],
+    "attempt_fields": [
+      "attempt_id",
+      "subtask_intent",
+      "start_time",
+      "end_time",
+      "executed_action_summary",
+      "executed_steps",
+      "skipped_steps",
+      "command_status",
+      "observed_outcome",
+      "outcome_evidence_ids",
+      "failure_cause"
+    ],
+    "command_status_values": [
+      "accepted",
+      "completed",
+      "failed",
+      "invalid",
+      "skipped",
+      "unknown"
+    ],
+    "observed_outcome_values": [
+      "goal_supported",
+      "goal_not_supported",
+      "inconclusive"
+    ],
+    "failure_cause_default": null,
+    "attempt_semantics": "real logged attempt or explicitly reviewed boundary; not every trajectory window",
+    "summary_fields": [
+      "through_time",
+      "text",
+      "evidence_ids"
+    ],
+    "summary_policy": "causal, evidence-backed, task-local; never constructed from the full future episode",
+    "demonstration_tail_policy": "summarize past recorded targets without inventing controller outcomes",
+    "session_policy": "reset clears history; distinct episodes cannot be concatenated as real attempts"
+  },
+  "framing": {
+    "mode": "FAST",
+    "assistant_payload": "JSON only; non-thinking prefix belongs to model template",
+    "training_add_non_thinking_prefix": true,
+    "inference_enable_thinking": false,
+    "template_and_loss_mask_check": "required before SFT; avoid duplicate think framing"
+  },
+  "host_contract": {
+    "bind_response_to": [
+      "request_id",
+      "profile_hash",
+      "observation_time",
+      "anchor_state"
+    ],
+    "model_must_echo_binding_fields": false,
+    "parse": "strict complete JSON; reject duplicate keys and nonfinite values",
+    "validate": [
+      "schema",
+      "exact channel and step counts",
+      "decimal encoding",
+      "finite reconstructed targets",
+      "profile match",
+      "observation freshness",
+      "controller-specific limits when verified"
+    ],
+    "execute": "design only; decode complete validated chunk from the original anchor, then dispatch targets",
+    "prefix_execution": "if executing a prefix, discard the suffix when replanning from a fresh observation",
+    "tracking_error": "do not silently rebase each delta; stop/reobserve/replan using the verified adapter",
+    "invalid_or_failed": "reject remaining unexecuted actions; report actual execution status",
+    "stop_semantics": "task termination requires separate verified evidence; no stop training labels from clip end"
+  }
+}

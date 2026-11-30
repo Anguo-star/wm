@@ -1,0 +1,246 @@
+{
+  "status": "review_fixture_not_training_ready",
+  "profile_id": "fineart_joint14_fast_v0_draft",
+  "student_input": {
+    "task": "Sort & place blocks by color",
+    "observation_time": 8.433333396911621,
+    "state": {
+      "values": [
+        0.21839475631713867,
+        0.8196587562561035,
+        0.5014495849609375,
+        -0.27338576316833496,
+        -0.5448196530342102,
+        -0.7532809376716614,
+        0.016275864094495773,
+        -0.1778726875782013,
+        1.0608997344970703,
+        0.6010099649429321,
+        -0.7640106081962585,
+        -0.19687236845493317,
+        0.269133061170578,
+        0.021946191787719727
+      ],
+      "source": "observation.state_as_recorded",
+      "measured_feedback_verified": false,
+      "commanded_target": null
+    },
+    "images": [
+      {
+        "camera": "cam_high",
+        "asset_ref": "samples/ep08365_f000253/current_cam_high.jpg",
+        "evidence_id": "current:cam_high",
+        "timestamp": 8.433333396911621,
+        "sha256": "9f46506f10ff1b8887f5e008284295ac31ebff3b94602e1f5280787399952bfe"
+      },
+      {
+        "camera": "cam_low",
+        "asset_ref": "samples/ep08365_f000253/current_cam_low.jpg",
+        "evidence_id": "current:cam_low",
+        "timestamp": 8.433333396911621,
+        "sha256": "d4cb764d6168d0a3f4bb00c25b3fcbb091c8552036d60212b1414fb43764b32f"
+      },
+      {
+        "camera": "cam_left_wrist",
+        "asset_ref": "samples/ep08365_f000253/current_cam_left_wrist.jpg",
+        "evidence_id": "current:cam_left_wrist",
+        "timestamp": 8.433333396911621,
+        "sha256": "14335a075c9dd1296f6000cd2c323b02d6040121b09248a789c4ea4fda5ada82"
+      },
+      {
+        "camera": "cam_right_wrist",
+        "asset_ref": "samples/ep08365_f000253/current_cam_right_wrist.jpg",
+        "evidence_id": "current:cam_right_wrist",
+        "timestamp": 8.433333396911621,
+        "sha256": "95b327e007088fa3689277110b323ae5cc046197a8547010f072655e3e924a28"
+      }
+    ],
+    "history": {
+      "availability": "demonstration_tail_only",
+      "recent_attempts": [],
+      "older_summary": null,
+      "demonstration_tail": {
+        "source": "recorded_demonstration",
+        "evidence_id": "past:frames247-252",
+        "start_time": 8.233333587646484,
+        "end_time": 8.399999618530273,
+        "recorded_steps": 6,
+        "first_recorded_target": [
+          0.21839475631713867,
+          0.8196002244949341,
+          0.5014495849609375,
+          -0.2744716703891754,
+          -0.5665821433067322,
+          -0.7551308274269104,
+          0.016275864094495773,
+          -0.41493844985961914,
+          1.1628031730651855,
+          0.7194094657897949,
+          -0.7722972631454468,
+          -0.2582350969314575,
+          0.15523669123649597,
+          0.02190861478447914
+        ],
+        "last_recorded_target": [
+          0.21839475631713867,
+          0.8196587562561035,
+          0.5014495849609375,
+          -0.27338576316833496,
+          -0.5448196530342102,
+          -0.7532809376716614,
+          0.016275864094495773,
+          -0.1778726875782013,
+          1.0608997344970703,
+          0.6010099649429321,
+          -0.7640106081962585,
+          -0.19687236845493317,
+          0.269133061170578,
+          0.021946191787719727
+        ],
+        "path_omitted": true,
+        "controller_result": null,
+        "observed_outcome": null
+      }
+    },
+    "last_execution_result": {
+      "status": "unavailable",
+      "reason": "no controller feedback in this sample"
+    }
+  },
+  "assistant_target": {
+    "progress": "Put the right blue block into the yellow bin",
+    "action": {
+      "type": "joint_delta_chunk",
+      "deltas": [
+        [
+          0.0,
+          -5.9e-05,
+          0.0,
+          0.001655,
+          0.005647,
+          0.006967,
+          0.0,
+          0.046301,
+          -0.010717,
+          -0.007918,
+          -0.007159,
+          0.020149,
+          0.034391,
+          2e-06
+        ],
+        [
+          0.0,
+          0.00017,
+          0.00017,
+          0.001455,
+          0.005891,
+          0.009155,
+          0.0,
+          0.045933,
+          -0.007845,
+          -0.00057,
+          0.003094,
+          0.023794,
+          0.028846,
+          3e-06
+        ],
+        [
+          0.0,
+          0.000212,
+          -4.7e-05,
+          0.000123,
+          0.006613,
+          0.011346,
+          0.0,
+          0.039615,
+          -0.008887,
+          0.001582,
+          0.013454,
+          0.020745,
+          0.03629,
+          3e-06
+        ],
+        [
+          0.0,
+          0.0,
+          0.000259,
+          5.1e-05,
+          0.007815,
+          0.008833,
+          0.0,
+          0.03415,
+          -0.005978,
+          0.001874,
+          0.005358,
+          0.022096,
+          0.041394,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          -0.000173,
+          0.007451,
+          0.004257,
+          0.0,
+          0.02996,
+          -0.002258,
+          7.7e-05,
+          2e-06,
+          0.014351,
+          0.04253,
+          5e-06
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.006833,
+          0.004952,
+          0.0,
+          0.025367,
+          0.002065,
+          0.0,
+          -0.001857,
+          0.009806,
+          0.044811,
+          1.7e-05
+        ]
+      ]
+    }
+  },
+  "sidecar_not_student_input": {
+    "sample_id": "ep08365_f000253",
+    "split": "pilot_review_only",
+    "dataset_revision": "15746b76ddc21ffd38d73888fefe2e7a1496385b",
+    "episode_index": 8365,
+    "observation_frame": 253,
+    "target_source_frames": [
+      253,
+      254,
+      255,
+      256,
+      257,
+      258
+    ],
+    "history_source_frames": [
+      247,
+      248,
+      249,
+      250,
+      251,
+      252
+    ],
+    "active_subtask_label_timestamp": 7.5,
+    "progress_source": "original human subtask intent; not a generated visual fact or success label",
+    "action_conversion": "sequential target delta rounded to 6 decimals",
+    "roundtrip_max_abs_source_scale": 1.286488294602317e-06,
+    "teacher_review": null,
+    "human_review": "pending",
+    "controller_validated": false,
+    "asset_root_hint": "wm_runtime/data/processed/fineart_pilot100_v1",
+    "training_export": "resolve asset refs into actual images; do not serialize this whole fixture as model input"
+  }
+}
