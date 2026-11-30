@@ -182,6 +182,8 @@ nanoAstra 的 **CP-SFT** 指 capability-preserving supervised fine-tuning，仍�
 
 nanoAstra 的机器人数据来自 **ABC-130K、AgiBot、HiFi-UMI、HY-UMI**，另混合 Honey-Data-V2 通用视觉语言样本；这些来源覆盖真实机器人与手持夹爪。它的机器人训练没有使用 RoboTwin 示范，RoboTwin 是其零样本评测环境。[论文 §2.1、§3.2](https://arxiv.org/html/2611.29338v1)
 
+官方数据链接、公开范围和论文用量统一维护在[来源数据清单](nanoastra_data_inventory.md)。Honey-Data-V2 可提前准备，供后续能力保持混合对照；清单不触发下载，具体下载由用户自行处理。
+
 这些来源不是使用其动作表示方法的必要条件。只有要复现其数据配方，或在 FineART 基线后补充跨本体、场景与操作覆盖时，再按目标引入。FineART 单源是否足以支持我们期望的泛化仍须实验回答，不因多视角和动作可靠就假定已覆盖所有场景。通用 VQA 回放是能力保持的独立对照，也不要求先下载全部机器人来源。
 
 ## 10. 研究边界与最近工作

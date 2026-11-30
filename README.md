@@ -6,6 +6,7 @@
 
 - **[论文式主图（原始美术版 / 可编辑 HTML 版切换）](reports/language_native_world_model_blueprint.html)** · [在线预览](https://htmlpreview.github.io/?https://github.com/Anguo-star/wm/blob/main/reports/language_native_world_model_blueprint.html)
 - **[研究方案与待定问题（Markdown）](reports/language_native_world_model_plan.md)**：FineART 数据、语义动作 / Future SFT、同起点反事实、快慢 Thinking、真实反馈纠错、AReaL verified RL、实验矩阵与失败判据。
+- **[nanoAstra 来源数据与下载准备清单](reports/nanoastra_data_inventory.md)**：Honey-Data-V2、ABC-130K、AgiBot、HiFi-UMI、HY-UMI 官方链接，区分原始公开范围与论文实际用量；下载由用户自行处理。
 - **[原有 nanoAstra × FineART 路线图（已增补）](reports/nanoastra_fineart_semantic_world_model_roadmap.html)**：新增 H800 仿真适配、真机 action 准确度、跨本体重定向、真实/仿真数据比例与自建场景决策门。
 
 **硬件口径修正：H800，而非 A800。** 优先在 H800 节点用 CPU/OSMesa 跑 MuJoCo（LIBERO / RoboCasa）小规模评测；RoboTwin 的 SAPIEN Vulkan 在 H/A 系 GPU 上可能不稳定，Isaac Sim 5.1 官方不支持没有 RT Cores 的计算卡。需要大规模视觉仿真时采用 RTX 仿真 worker，H800 负责模型训练与推理。以上为方案判断，**尚未在本机跑过兼容性测试**。
