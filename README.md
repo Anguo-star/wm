@@ -6,8 +6,10 @@
 
 这条研究线统一在上述 HTML 更新：研究主图、FineART 数据制作、nanoAstra 来源数据清单、快慢思考架构、实验门槛、H800 仿真资源和持久化 Swift 环境。主图已内嵌，HTML 可单文件离线阅读。
 
-当前已选好 100 条 FineART 候选，先拆解一条确定格式，再逐条审核并扩量做 FAST SFT；9B 可用，CPT 保留为可选对照。快慢数据共用轨迹索引和未来证据，慢数据先在同一批轨迹上少量试制。下载由用户自行处理，不以集齐 nanoAstra 来源数据为首轮前置。
+当前以 nanoAstra 复现为主要基线：区分官方权重评测、FineART 上的方法复现、关节动作对照。已选 100 条候选并完成 1 条 joint-v0 离线试制；新取得官方 URDF、通道映射与相机说明。先验证几何、动作、时延与历史，再定版和批量生产；下载仍由用户处理。
 
+- [nanoAstra 基线与定版门槛](reports/nanoastra_fineart_semantic_world_model_roadmap.html#nanoastra-baseline)
+- [FineART 官方几何资料与关键通道含义](reports/nanoastra_fineart_semantic_world_model_roadmap.html#fineart-official-geometry)
 - [快慢数据制作顺序](reports/nanoastra_fineart_semantic_world_model_roadmap.html#data-plan)
 - [来源数据与官方链接](reports/nanoastra_fineart_semantic_world_model_roadmap.html#datasets)
 - [FAST v0：机器人接口、prompt 与真实尝试历史](reports/nanoastra_fineart_semantic_world_model_roadmap.html#robot-interface)

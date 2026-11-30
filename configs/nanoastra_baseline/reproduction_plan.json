@@ -1,0 +1,88 @@
+{
+  "status": "pre_freeze_reproduction_plan",
+  "bulk_data_production_enabled": false,
+  "final_protocol_frozen": false,
+  "primary_direction": "nanoAstra method reproduction; retain joint-v0 as diagnostic control",
+  "reference": {
+    "repository": "https://github.com/Hugo-AGI/nanoAstra",
+    "commit": "5a99fb76664c51df95843fda4fa6cbd69e7edc12",
+    "robotwin_submodule_commit": "96c1feab536306b50c26af200044fcdf126e8904",
+    "weights": "Hugo-AGI/nanoAstra",
+    "weights_revision": "resolve and pin before downloading/running",
+    "base_model": "Qwen/Qwen3.5-9B",
+    "paper": "https://arxiv.org/html/2611.29338v1",
+    "is_universal_state_of_the_art_claim": false
+  },
+  "tracks": [
+    {
+      "id": "B0",
+      "name": "official checkpoint evaluation reproduction",
+      "initialization": "Hugo-AGI/nanoAstra",
+      "change_policy": "retain official prompts, primitives, agent, task seeds and simulator revision",
+      "stages": [
+        "one-task functional check",
+        "50-task paused evaluation, 10 episodes/task",
+        "blocking/streaming evaluation, 5 episodes/task"
+      ],
+      "reported_reference_success": {
+        "paused": 0.178,
+        "blocking": 0.112,
+        "streaming": 0.129
+      },
+      "comparison": "report modes separately; distinguish official H20 latency emulation from actual H800 wall-clock latency",
+      "status": "plan_only_not_run"
+    },
+    {
+      "id": "B1",
+      "name": "nanoAstra method reproduction on FineART",
+      "initialization": "Qwen/Qwen3.5-9B",
+      "retain": [
+        "progress + ordered semantic steps",
+        "parameterized EEF move/rotate/gripper/wait primitives",
+        "event-based decision points",
+        "robot-specific prompt",
+        "general VL mixture",
+        "CE + numerical supervision",
+        "fixed comparison protocol"
+      ],
+      "adapt": [
+        "FineART URDF and camera/state conventions",
+        "FineART TCP reference",
+        "verified gripper normalization",
+        "robot-specific execution adapter"
+      ],
+      "rebuild_missing": [
+        "training preprocessing and semantic label construction",
+        "numerical-loss training integration"
+      ],
+      "not_claimed": "same training data/distribution/budget or bit-identical reconstruction of the original checkpoint",
+      "full_recipe": "paper reports full-parameter training; current CE LoRA launcher is only a separate resource-limited control",
+      "status": "geometry_assets_available; conversion_and_validation_pending"
+    },
+    {
+      "id": "B2",
+      "name": "joint-space control",
+      "initialization": "same base and comparable budget when trained",
+      "scope": "existing 6x14 v0 plus optional compressed joint segments",
+      "status": "one offline v0 row; no training"
+    }
+  ],
+  "runtime": {
+    "serve_environment": "separate from swift-py311",
+    "simulation_environment": "separate from serving",
+    "upstream_vllm_version": "0.27.1",
+    "legacy_startup": "unchanged",
+    "download_policy": "no datasets or model weights downloaded in this audit"
+  },
+  "freeze_gates": [
+    "official inference/evaluation stack functional",
+    "official geometry names and units resolved",
+    "FK and image reprojection validated on representative real samples",
+    "primitive reconstruction preserves necessary path and gripper timing",
+    "token and measured latency budgets accepted",
+    "actual attempt-history examples and feedback semantics audited",
+    "training/inference template and numerical loss checked",
+    "episode-disjoint evaluation fixed"
+  ],
+  "current_gate_status": "only source availability and name/unit mapping audit complete; no production freeze"
+}

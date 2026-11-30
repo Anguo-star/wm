@@ -1,0 +1,78 @@
+{
+  "status": "diagnostic_only_not_a_final_codec",
+  "sample_id": "ep08365_f000253",
+  "horizon_steps": 6,
+  "fps": 30,
+  "tokenizer": "local Qwen3.5-0.8B; not measured 9B decoding latency",
+  "variants": [
+    {
+      "name": "v0_fixed6",
+      "tokens": 793,
+      "additional_numeric_loss": false
+    },
+    {
+      "name": "v0_compact_spelling_candidate",
+      "tokens": 628,
+      "additional_numeric_loss": false,
+      "note": "same parsed numeric values as v0; requires a separately versioned serializer/parser"
+    },
+    {
+      "name": "uniform_joint_linear_1",
+      "tokens": 141,
+      "knots": [
+        6
+      ],
+      "max_joint_error_deg": 1.2138180855708884,
+      "max_carriage_error_mm": 0.01154684503873113,
+      "additional_numeric_loss": true,
+      "not_validated": [
+        "semantic boundaries",
+        "EEF path",
+        "IK and collisions",
+        "task success",
+        "actual inference latency"
+      ]
+    },
+    {
+      "name": "uniform_joint_linear_2",
+      "tokens": 255,
+      "knots": [
+        3,
+        6
+      ],
+      "max_joint_error_deg": 0.5915325879792303,
+      "max_carriage_error_mm": 0.009380178372063452,
+      "additional_numeric_loss": true,
+      "not_validated": [
+        "semantic boundaries",
+        "EEF path",
+        "IK and collisions",
+        "task success",
+        "actual inference latency"
+      ]
+    },
+    {
+      "name": "uniform_joint_linear_3",
+      "tokens": 366,
+      "knots": [
+        2,
+        4,
+        6
+      ],
+      "max_joint_error_deg": 0.2936991877989263,
+      "max_carriage_error_mm": 0.005713511705397745,
+      "additional_numeric_loss": true,
+      "not_validated": [
+        "semantic boundaries",
+        "EEF path",
+        "IK and collisions",
+        "task success",
+        "actual inference latency"
+      ]
+    }
+  ],
+  "decision": "retain v0; primary method-reproduction direction is nanoAstra EEF semantics; joint compression is an ablation",
+  "gripper_indices_basis": "official FineART joint_mapping.json: only indices 6 and 13 are prismatic carriage displacement",
+  "source_trial_sha256": "d4f452d28ea27081896a2bb7cd42fffcb65b363351c69dee1e5cdf6fd2ef0acf",
+  "tokenizer_path": "/opt/huawei/explorer-env/dataset/ag_models_nlp/Qwen3.5-0.8B"
+}

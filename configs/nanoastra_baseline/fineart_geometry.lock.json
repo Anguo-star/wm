@@ -1,0 +1,332 @@
+{
+  "checked_at_utc": "2026-11-30T09:49:04.910712+00:00",
+  "status": "official_assets_retrieved_and_names_resolved; not yet FK/reprojection/replay validated",
+  "discovery": "https://huggingface.co/datasets/lerobot/FineART/discussions/3",
+  "discovery_api": "https://huggingface.co/api/datasets/lerobot/FineART/discussions/3",
+  "local_snapshot": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/assets/fineart_geometry_20261130",
+  "files": [
+    {
+      "path": "README.md",
+      "url": "https://scale-robotics-public-assets.s3.us-west-2.amazonaws.com/urdfs/fineart_trossen_stationary/README.md",
+      "bytes": 4741,
+      "sha256": "350cc734ea8123088ea6b87a11f175d891021865e1c30f72743c1f409a93ea15"
+    },
+    {
+      "path": "joint_mapping.json",
+      "url": "https://scale-robotics-public-assets.s3.us-west-2.amazonaws.com/urdfs/fineart_trossen_stationary/joint_mapping.json",
+      "bytes": 1765,
+      "sha256": "157ff73acd028d44088591cdb3c4b384bdb6cd9c3415d1d04931e5f71516392d"
+    },
+    {
+      "path": "examples/compute_ee_poses.py",
+      "url": "https://scale-robotics-public-assets.s3.us-west-2.amazonaws.com/urdfs/fineart_trossen_stationary/examples/compute_ee_poses.py",
+      "bytes": 3499,
+      "sha256": "66703fea94f3ef8c32c3f7bc99fe9dcf4b171bbc37deca59dba8081a5d62cad5"
+    },
+    {
+      "path": "cameras/intrinsics.json",
+      "url": "https://scale-robotics-public-assets.s3.us-west-2.amazonaws.com/urdfs/fineart_trossen_stationary/cameras/intrinsics.json",
+      "bytes": 3105,
+      "sha256": "ffe3deb587721093ee66ef9fbdb237e9289ba85209ff8569da85fa36e1dff230"
+    },
+    {
+      "path": "trossen_dual_arm_SA.urdf",
+      "url": "https://scale-robotics-public-assets.s3.us-west-2.amazonaws.com/urdfs/fineart_trossen_stationary/trossen_dual_arm_SA.urdf",
+      "bytes": 29047,
+      "sha256": "cc1f4694a58f753ffb379c3d9ccc6008b8377517da4a0bb04f1bcd3d637caa4a"
+    }
+  ],
+  "dataset_revision": "15746b76ddc21ffd38d73888fefe2e7a1496385b",
+  "channels": [
+    {
+      "index": 0,
+      "dataset_name": "left_shoulder_pan",
+      "urdf_joint": "left_arm/joint_0",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 27.0,
+        "lower": -3.0543261909900767,
+        "upper": 3.0543261909900767,
+        "velocity": 3.375
+      }
+    },
+    {
+      "index": 1,
+      "dataset_name": "left_shoulder_lift",
+      "urdf_joint": "left_arm/joint_1",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 27.0,
+        "lower": 0.0,
+        "upper": 3.141592653589793,
+        "velocity": 3.375
+      }
+    },
+    {
+      "index": 2,
+      "dataset_name": "left_elbow_flex",
+      "urdf_joint": "left_arm/joint_2",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 27.0,
+        "lower": 0.0,
+        "upper": 2.356194490192345,
+        "velocity": 3.375
+      }
+    },
+    {
+      "index": 3,
+      "dataset_name": "left_wrist_angle",
+      "urdf_joint": "left_arm/joint_3",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 7.0,
+        "lower": -1.5707963267948966,
+        "upper": 1.5707963267948966,
+        "velocity": 7.0
+      }
+    },
+    {
+      "index": 4,
+      "dataset_name": "left_wrist_rotate",
+      "urdf_joint": "left_arm/joint_4",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 7.0,
+        "lower": -1.5707963267948966,
+        "upper": 1.5707963267948966,
+        "velocity": 7.0
+      }
+    },
+    {
+      "index": 5,
+      "dataset_name": "left_gripper",
+      "urdf_joint": "left_arm/joint_5",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 7.0,
+        "lower": -3.141592653589793,
+        "upper": 3.141592653589793,
+        "velocity": 7.0
+      }
+    },
+    {
+      "index": 6,
+      "dataset_name": "left_gripper_finger",
+      "urdf_joint": "left_arm/right_carriage_joint",
+      "type": "prismatic",
+      "unit": "m",
+      "axis": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 400.0,
+        "lower": 0.0,
+        "upper": 0.044,
+        "velocity": 0.0875
+      }
+    },
+    {
+      "index": 7,
+      "dataset_name": "right_shoulder_pan",
+      "urdf_joint": "right_arm/joint_0",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 27.0,
+        "lower": -3.0543261909900767,
+        "upper": 3.0543261909900767,
+        "velocity": 3.375
+      }
+    },
+    {
+      "index": 8,
+      "dataset_name": "right_shoulder_lift",
+      "urdf_joint": "right_arm/joint_1",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 27.0,
+        "lower": 0.0,
+        "upper": 3.141592653589793,
+        "velocity": 3.375
+      }
+    },
+    {
+      "index": 9,
+      "dataset_name": "right_elbow_flex",
+      "urdf_joint": "right_arm/joint_2",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 27.0,
+        "lower": 0.0,
+        "upper": 2.356194490192345,
+        "velocity": 3.375
+      }
+    },
+    {
+      "index": 10,
+      "dataset_name": "right_wrist_angle",
+      "urdf_joint": "right_arm/joint_3",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 7.0,
+        "lower": -1.5707963267948966,
+        "upper": 1.5707963267948966,
+        "velocity": 7.0
+      }
+    },
+    {
+      "index": 11,
+      "dataset_name": "right_wrist_rotate",
+      "urdf_joint": "right_arm/joint_4",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 7.0,
+        "lower": -1.5707963267948966,
+        "upper": 1.5707963267948966,
+        "velocity": 7.0
+      }
+    },
+    {
+      "index": 12,
+      "dataset_name": "right_gripper",
+      "urdf_joint": "right_arm/joint_5",
+      "type": "revolute",
+      "unit": "rad",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 7.0,
+        "lower": -3.141592653589793,
+        "upper": 3.141592653589793,
+        "velocity": 7.0
+      }
+    },
+    {
+      "index": 13,
+      "dataset_name": "right_gripper_finger",
+      "urdf_joint": "right_arm/right_carriage_joint",
+      "type": "prismatic",
+      "unit": "m",
+      "axis": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "urdf_nominal_limits": {
+        "effort": 400.0,
+        "lower": 0.0,
+        "upper": 0.044,
+        "velocity": 0.0875
+      }
+    }
+  ],
+  "critical_semantics": {
+    "gripper_named_channels": [
+      5,
+      12
+    ],
+    "gripper_named_channels_mean": "sixth revolute joint / wrist roll, not jaw opening",
+    "opening_channels": [
+      6,
+      13
+    ],
+    "opening_units": "metres of one carriage displacement; not full jaw aperture",
+    "opening_normalization": "not yet frozen; README says about 0.04 m open, URDF limit is 0.044 m; verify intended reference before mapping to [0,1]",
+    "mirror_joints": {
+      "left_arm/left_carriage_joint": "left_arm/right_carriage_joint",
+      "right_arm/left_carriage_joint": "right_arm/right_carriage_joint"
+    },
+    "independent_configuration_per_arm": "6 revolute joints plus 1 symmetric gripper opening"
+  },
+  "geometry": {
+    "base_frame": "world",
+    "end_effector_links": {
+      "left": "left_arm/ee_gripper_link",
+      "right": "right_arm/ee_gripper_link"
+    },
+    "reference": "official fingertip midpoint; do not copy RoboTwin grasp-point offset",
+    "cameras": "nominal per-role intrinsics and nominal mounting transforms; no per-episode unit/rig calibration"
+  },
+  "remaining": [
+    "FK implementation cross-check",
+    "end-effector and camera reprojection on real frames",
+    "gripper normalization and event hysteresis",
+    "action primitive fit and full-path reconstruction",
+    "IK/controller replay and timing",
+    "actual inference latency",
+    "held-out task validation"
+  ],
+  "dataset_downloaded": false,
+  "new_training_rows_generated": 0
+}

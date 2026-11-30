@@ -30,14 +30,49 @@
 @media(max-width:700px){.wm-flow{grid-template-columns:1fr}.wm-flow>span{transform:rotate(90deg)}.wm-flow>div{min-height:0}.wm-decision,.wm-details{padding:17px}.wm-decision h3{font-size:18px}.wm-document{font-size:13px}.wm-document p,.panel .wm-document p{font-size:13px}.wm-document pre,.panel pre{font-size:11px;padding:13px}.wm-filter{gap:8px}.wm-filter input{flex-basis:100%;min-width:0}.tbl{min-width:680px}.main{padding-left:16px;padding-right:16px}.wm-print{display:none}}
 @media print{.wm-filter,.wm-print{display:none}.wm-document table,.tbl{min-width:0!important;width:100%;table-layout:auto}.wm-document td,.wm-document th,.tbl td,.tbl th{font-size:8.5pt!important;padding:6px!important;white-space:normal!important;overflow-wrap:anywhere}.wm-document thead{display:table-header-group}.tableWrap{overflow:visible}.wm-document pre,.panel pre{white-space:pre-wrap;overflow:visible;color:#18243a;background:#f1f3f6;font-size:8.5pt}.wm-document pre code,.panel pre code{white-space:pre-wrap;overflow-wrap:anywhere}.wm-document p{font-size:10pt!important}.wm-details{break-inside:auto}.wm-details>summary{font-size:12pt}.panel{break-inside:auto}.wm-poster{break-inside:avoid}.wm-poster img{max-height:85vh;object-fit:contain}.wm-flow{grid-template-columns:1fr 14px 1fr 14px 1fr 14px 1fr}.hero,.wm-decision{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-#robot-interface p code{overflow-wrap:anywhere;white-space:normal}
+#robot-interface p code,#nanoastra-baseline p code{overflow-wrap:anywhere;white-space:normal}
 </style></head>
 <body><div class="layout"><aside class="rail" aria-label="方案目录"><div class="brand"><div class="brand-icon">L/W</div><div class="brand-name">LLM 统一操控<small>LANGUAGE-NATIVE CONTROL</small></div></div><div class="nav-title">ONE PLAN / 统一方案</div><nav class="nav" id="sidenav"><a href="#overview"><span class="nav-index">00</span>方向与主图</a><a href="#data-plan"><span class="nav-index">01</span>快慢数据制作</a><a href="#datasets"><span class="nav-index">02</span>来源数据清单</a><a href="#design"><span class="nav-index">03</span>模型与监督</a><a href="#experiments"><span class="nav-index">04</span>实验与门槛</a><a href="#platform"><span class="nav-index">05</span>仿真与资源</a><a href="#runtime"><span class="nav-index">06</span>环境与启动</a><a href="#references"><span class="nav-index">07</span>边界与来源</a></nav><div class="wm-print"><button class="printButton" id="print-plan" type="button">打印 / 导出 PDF</button></div><div class="rail-bottom"><div class="kicker">UPDATED / 2026.11.30</div><p>先做快数据，保留未来证据；预测的价值由真实执行检验。</p><div class="rail-links"><a href="../README.md">项目入口</a><a href="../index.html">独立技术调研 ↗</a></div></div></aside>
-<main class="main"><div class="topline"><div class="crumb">FINEART × NANOASTRA / RESEARCH & EXECUTION</div><div class="stamp">2026.11.30 · 整合版</div></div><header class="hero"><div class="hero-left"><div class="eyebrow">LANGUAGE-NATIVE EMBODIED CONTROL</div><h1>从直接行动<br>走向<em>可验证的未来决策</em></h1><p>以 FineART 为首轮数据、Qwen3.5 为共享主干，先建立快思考 SFT，再逐步接入语言未来预测、候选动作比较与执行后纠错。</p><div class="hero-tags"><span>9B 可用 · 规模可配置</span><span>FAST 优先 · SLOW 小样本试制</span><span>H800 + 源码 Swift</span><span>数据下载由用户处理</span></div></div><div aria-hidden="true" class="hero-art"><svg viewbox="0 0 240 192" xmlns="http://www.w3.org/2000/svg"><defs><lineargradient id="orb" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#95b2ff"></stop><stop offset="1" stop-color="#62cdb7"></stop></lineargradient></defs><circle cx="123" cy="94" fill="none" opacity=".8" r="83" stroke="#506880" stroke-dasharray="3 6" stroke-width="1"></circle><circle cx="123" cy="94" fill="none" opacity=".55" r="58" stroke="#677eac" stroke-width="1"></circle><path d="M41 96 Q85 25 124 94 T204 96" fill="none" stroke="url(#orb)" stroke-width="1.8"></path><path d="M67 42 Q180 45 198 137" fill="none" opacity=".8" stroke="#7dc7c9" stroke-dasharray="4 5" stroke-width="1.4"></path><circle cx="123" cy="94" fill="#28445d" r="25" stroke="#8cd5d0" stroke-width="1.4"></circle><circle cx="123" cy="94" fill="#83e2cc" r="7"></circle><circle cx="41" cy="96" fill="#8eb3ff" r="8"></circle><circle cx="205" cy="96" fill="#83d7ce" r="8"></circle><circle cx="67" cy="42" fill="#a3baff" r="4"></circle><circle cx="198" cy="137" fill="#73d5c9" r="4"></circle><text fill="#9fb4d3" font-family="monospace" font-size="8.5" x="11" y="82">ACTION</text><text fill="#9fcfc8" font-family="monospace" font-size="8.5" x="186" y="82">FUTURE</text><text fill="#94aeca" font-family="monospace" font-size="8.5" letter-spacing="1.2" text-anchor="middle" x="123" y="153">OBSERVE · THINK · ACT</text></svg></div></header>
+<main class="main"><div class="topline"><div class="crumb">FINEART × NANOASTRA / RESEARCH & EXECUTION</div><div class="stamp">2026.11.30 · 整合版</div></div><header class="hero"><div class="hero-left"><div class="eyebrow">LANGUAGE-NATIVE EMBODIED CONTROL</div><h1>从直接行动<br>走向<em>可验证的未来决策</em></h1><p>以 nanoAstra 复现为主要基线，核验 FineART 的末端语义动作适配，再建立快思考 SFT，并逐步接入语言未来预测与执行后纠错。</p><div class="hero-tags"><span>9B 可用 · 规模可配置</span><span>FAST 优先 · SLOW 小样本试制</span><span>H800 + 源码 Swift</span><span>数据下载由用户处理</span></div></div><div aria-hidden="true" class="hero-art"><svg viewbox="0 0 240 192" xmlns="http://www.w3.org/2000/svg"><defs><lineargradient id="orb" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#95b2ff"></stop><stop offset="1" stop-color="#62cdb7"></stop></lineargradient></defs><circle cx="123" cy="94" fill="none" opacity=".8" r="83" stroke="#506880" stroke-dasharray="3 6" stroke-width="1"></circle><circle cx="123" cy="94" fill="none" opacity=".55" r="58" stroke="#677eac" stroke-width="1"></circle><path d="M41 96 Q85 25 124 94 T204 96" fill="none" stroke="url(#orb)" stroke-width="1.8"></path><path d="M67 42 Q180 45 198 137" fill="none" opacity=".8" stroke="#7dc7c9" stroke-dasharray="4 5" stroke-width="1.4"></path><circle cx="123" cy="94" fill="#28445d" r="25" stroke="#8cd5d0" stroke-width="1.4"></circle><circle cx="123" cy="94" fill="#83e2cc" r="7"></circle><circle cx="41" cy="96" fill="#8eb3ff" r="8"></circle><circle cx="205" cy="96" fill="#83d7ce" r="8"></circle><circle cx="67" cy="42" fill="#a3baff" r="4"></circle><circle cx="198" cy="137" fill="#73d5c9" r="4"></circle><text fill="#9fb4d3" font-family="monospace" font-size="8.5" x="11" y="82">ACTION</text><text fill="#9fcfc8" font-family="monospace" font-size="8.5" x="186" y="82">FUTURE</text><text fill="#94aeca" font-family="monospace" font-size="8.5" letter-spacing="1.2" text-anchor="middle" x="123" y="153">OBSERVE · THINK · ACT</text></svg></div></header>
 <div class="highlights"><div class="highlight"><div class="num">01</div><div class="txt"><b>统一方案入口</b>研究、数据、工程在此维护</div></div><div class="highlight"><div class="num">06</div><div class="txt"><b>来源数据家族</b>FineART + Honey + 四项扩展</div></div><div class="highlight"><div class="num">G0–4</div><div class="txt"><b>分阶段验证</b>动作 → 预测 → 闭环</div></div></div>
 <section class="section" id="overview" aria-labelledby="overview-title">
 <div class="section-head"><div><div class="overline">00 / CURRENT DIRECTION</div><h2 id="overview-title">LLM 统一操控：从 FAST 到可验证的未来决策</h2><p>当前建议、实施状态与完整研究主图。</p></div></div>
-<div class="wm-decision"><span class="pill teal">当前执行方向</span><h3>先做 FineART 快思考数据，再试制少量慢数据</h3><p>Qwen3.5-9B 可直接作为首轮基座；先建立 FAST SFT 基线，CPT 保留为可选对照。数据处理时共用轨迹索引和证据，先从已选 100 条候选中拆解一条并确认 FAST 格式，再逐条审核、试制少量慢数据。</p></div>
+<div class="wm-decision"><span class="pill teal">当前方向 · 定版前验证</span><h3>先复现 nanoAstra，核验动作表示后再批量造数据</h3><p>区分官方权重评测复现、FineART 上的方法复现和关节动作对照。9B 可用；已有 100 条候选与 1 条 joint-v0 试制保留作诊断。官方 URDF、通道映射和相机参数已有来源，继续完成几何与动作验证；方案尚未定版，暂不批量生产训练数据。<a href="#nanoastra-baseline">查看基线与核验进展</a>。</p></div>
+<div class="panel" id="nanoastra-baseline">
+<h3>定版前主线：先复现 nanoAstra，再评估我们的改动</h3>
+<p><span class="pill warm">暂不定版 · 暂不批量生产</span> nanoAstra 与“单一 VLM、原生文本动作、FAST 无长推理”的目标高度一致，因此优先建立可比较的原方法基线。论文报告的是特定评测设定下的结果，不能先断言它在所有场景下最新或最优。已有 6×14 joint-v0 保留为数据与数值还原对照，尚未成为正式生产协议。</p>
+<p>已核对官方 main 为 <code>5a99fb7</code>，RoboTwin 子模块固定为 <code>96c1fea</code>，模型为 <a href="https://huggingface.co/Hugo-AGI/nanoAstra" target="_blank" rel="noopener noreferrer">Hugo-AGI/nanoAstra</a>。版本与阶段定义保存在 <a href="../configs/nanoastra_baseline/reproduction_plan.json">reproduction_plan.json</a>；权重下载前还要固定模型 revision。</p>
+<div class="tableWrap"><table class="tbl"><thead><tr><th>基线</th><th>做什么</th><th>能说明什么</th></tr></thead><tbody>
+<tr><td>B0 官方评测复现</td><td>使用已发布权重、原 prompt / 原语 / agent、固定 RoboTwin 版本和 seeds。先做单任务功能验证，再跑官方任务集合。</td><td>验证原模型与执行栈。paused / blocking / streaming 分开报告；官方参考成功率分别为 17.8% / 11.2% / 12.9%，不可混用。</td></tr>
+<tr><td>B1 FineART 方法复现</td><td>从同一 Qwen3.5-9B 基座出发，保留 progress + semantic steps、事件决策点、参数化末端动作、机器人 prompt、通用 VL 和数值监督；按 FineART 本体更换几何适配。</td><td>检验同一方法在 FineART 上的结果。训练数据、规模与算力不同，不能声称重建了原 checkpoint；完整流水线与数值损失需自行实现。</td></tr>
+<tr><td>B2 关节动作对照</td><td>保留现有连续关节增量和可选压缩段，使用可比的数据、基座与预算。</td><td>定位末端语义原语相对直接关节文本的收益和代价。当前只有 1 条离线试制，没有训练结果。</td></tr>
+</tbody></table></div>
+<p><strong>尽量保持原方法：</strong>官方 prompt、动作解析和执行反馈约定优先复用；move / rotate / gripper / wait 的含义必须与执行器一致。FineART 的机器人参数、坐标、末端参考点和夹爪归一化要来自它自己的说明，不能套用 RoboTwin 的手臂参数或抓取点偏移。原论文为全参数训练；当前 CE LoRA 启动器是工程烟测/资源受限对照，不等价于原配方。官方代码主要覆盖推理和评测，未公开完整训练数据构造流水线。</p>
+<p>复现依据：<a href="https://github.com/Hugo-AGI/nanoAstra/blob/5a99fb76664c51df95843fda4fa6cbd69e7edc12/README.md" target="_blank" rel="noopener noreferrer">官方复现说明</a>。其 streaming / blocking 还包含 H20 时延口径；复现参考值和实际 H800 墙钟时延要单独记录。服务和仿真拟用独立环境，现有 Swift 环境与旧启动任务保持原状。本轮未下载模型权重或仿真数据，未启动评测/训练。</p>
+
+<h4 id="fineart-official-geometry">新找到的官方几何资料：末端原语路线有了来源</h4>
+<p>FineART 官方在 <a href="https://huggingface.co/datasets/lerobot/FineART/discussions/3" target="_blank" rel="noopener noreferrer">讨论 #3</a> 中提供了 <a href="https://scale-robotics-public-assets.s3.us-west-2.amazonaws.com/urdfs/fineart_trossen_stationary/README.md" target="_blank" rel="noopener noreferrer">机器人与相机说明</a>、<a href="https://scale-robotics-public-assets.s3.us-west-2.amazonaws.com/urdfs/fineart_trossen_stationary/trossen_dual_arm_SA.urdf" target="_blank" rel="noopener noreferrer">双臂 URDF</a>、<a href="https://scale-robotics-public-assets.s3.us-west-2.amazonaws.com/urdfs/fineart_trossen_stationary/joint_mapping.json" target="_blank" rel="noopener noreferrer">通道映射</a>、相机内参与 FK 示例。本轮已取回这 5 个小型说明/标定文件，保存内容哈希，并确认 14 个映射关节、对称夹爪映射及左右 EE frame 均能在 URDF 中找到。<a href="../configs/nanoastra_baseline/fineart_geometry.lock.json">来源与核验记录</a>。</p>
+<p><strong>一个关键更正：名称含 gripper 不代表它就是夹爪开合。</strong>下表采用官方映射，不再依据字段名推断：</p>
+<div class="tableWrap"><table class="tbl"><thead><tr><th>通道</th><th>官方物理含义</th><th>适配注意</th></tr></thead><tbody>
+<tr><td>每臂前 6 个通道</td><td>6 个旋转关节，单位 rad</td><td>包括名为 <code>left_gripper / right_gripper</code> 的第 6 旋转关节，它们实际是腕部滚转。</td></tr>
+<tr><td>索引 6 / 13</td><td><code>*_gripper_finger</code> 为夹爪单侧滑块位移，单位 m</td><td>0 表示关闭；不能直接把单侧位移当完整指间宽度。另一侧滑块按 mirror_joints 同步设置。</td></tr>
+<tr><td>末端与世界坐标</td><td>EE 为指尖之间的中点；URDF 根为 world，z 向上</td><td>按真实 frame 做 FK；不要从 RoboTwin 复制其抓取点偏移。</td></tr>
+<tr><td>相机参数</td><td>发布视频尺寸对应的名义内参、名义安装外参；腕部相机随关节运动</td><td>不是逐 episode 的精确标定。官方说明建议有精度需求时做重投影校正。</td></tr>
+</tbody></table></div>
+<p>说明中的约 0.04 m 开合范围与 URDF 的 0.044 m 限位并非同一概念，夹爪映射到 0–1 前仍需确认所用参考值。当前已解决“资料来源和通道对应”，尚未完成 FK 交叉验证、实际图像重投影、原语拟合、IK/控制器回放或闭环成功率验证。旧 joint-v0 样本原样保存用于追溯；其当时的未知单位提示不代表当前仍找不到官方资料。</p>
+
+<h4>长度诊断：确实能缩短，但不能把短当作正确</h4>
+<p>对同一真实 6 步片段，使用本地 Qwen3.5 tokenizer 的候选比较如下。后 3 行是等间隔关节线性插值诊断，尚非 nanoAstra 语义分段，也没有改变现有训练样本。</p>
+<div class="tableWrap"><table class="tbl"><thead><tr><th>表示</th><th>输出 tokens</th><th>附加误差 / 含义</th></tr></thead><tbody>
+<tr><td>现有 6×14 固定小数</td><td>793</td><td>已校验的 v0 参照</td></tr>
+<tr><td>只精简数字写法</td><td>628（减少 20.8%）</td><td>JSON 解析后的数值与 v0 完全相同；仍需单独版本的格式/解析规则。</td></tr>
+<tr><td>1 个关节线性段</td><td>141</td><td>最大关节偏差 1.214°；单侧夹爪滑块偏差 0.01155 mm。</td></tr>
+<tr><td>2 个关节线性段</td><td>255</td><td>最大关节偏差 0.592°；滑块偏差 0.00938 mm。</td></tr>
+<tr><td>3 个关节线性段</td><td>366</td><td>最大关节偏差 0.294°；滑块偏差 0.00571 mm。</td></tr>
+</tbody></table></div>
+<p>这些只是单样本数值结果，不能据此认定误差可接受，也不是 9B 的实际时延。关节角误差可能放大为末端偏差，关键接触、转向和夹爪事件仍需保留。原方法通过动作原语与执行器承接一段运动；我们的下一步应优先检验这一方法，而非仅寻找最短的关节字符串。<a href="experiments/fineart_action_encoding_probe.json">完整诊断结果</a>。</p>
+<p><strong>定版条件：</strong>官方基线能跑通；FineART 的 FK/投影与夹爪映射经过真实样本检查；动作段保留必要路径及事件时序；token 与实测时延可接受；真实尝试历史、训练模板、数值损失和独立评测明确。在这些条件满足前，不冻结生产协议、不批量造训练数据。</p>
+</div>
 <div class="triple">
 <article class="mini-card"><div class="n">01 / DATA</div><h3>FineART 为首轮主数据</h3><p>四相机真机遥操作与可靠动作。重点检查读取、时序和语义动作转换；不以收齐 nanoAstra 来源为前置。</p><a class="arrowlink" href="#data-plan">查看数据制作步骤 →</a></article>
 <article class="mini-card"><div class="n">02 / REPLAY</div><h3>Honey 可提前准备</h3><p>通用视觉语言能力保持的对照。论文约 155 万条样本与公开全集约 5.81 TB 分开记录；下载由用户处理。</p><a class="arrowlink" href="#datasets">查看官方数据清单 →</a></article>
@@ -48,9 +83,9 @@
 </section><section class="section" id="data-plan" aria-labelledby="data-plan-title">
 <div class="section-head"><div><div class="overline">01 / DATA PRODUCTION</div><h2 id="data-plan-title">数据先做快，再小样本试慢</h2><p>共用轨迹与证据，按阶段决定标签生产规模。</p></div></div>
 <div class="panel"><div class="wm-document"><h3 id="data-plan-heading-0">建议的执行优先级</h3>
-<p><strong>当前优先级：先合成快思考数据，再做 FAST SFT。</strong> 可用 Qwen3.5-9B，2B/9B 不是研究成立的门槛。下面是数据实施建议，尚未生成正式训练集；CPT 保留为可选对照。</p>
+<p><strong>当前优先级：先完成 nanoAstra 复现与 FineART 动作适配验证，再批量合成快思考数据并做 FAST SFT。</strong> 可用 Qwen3.5-9B，2B/9B 不是研究成立的门槛。下面是数据实施建议，尚未生成正式训练集；CPT 保留为可选对照。</p>
 <h4 id="data-plan-heading-1">首轮为什么先用 SFT，CPT 放在哪里？</h4>
-<p>首轮需要检验的是 <code>机器人接口说明 + 当前观测/状态 + 任务 + 已执行历史 → 空 think + progress/action</code>。当前处于方案设计阶段，主方案现在就纳入事件分段、关节空间动作段、progress、机器人专用 system prompt、能力保持混合与数值损失；保留固定窗、action-only、CE-only、无 VL 混合等对照来定位收益，不要求先训练旧版再设计这些模块。各模块仍需实现与验证，现有启动器没有自动实现 Number Loss 或能力保持混合。</p>
+<p>首轮需要检验的是 <code>机器人接口说明 + 当前观测/状态 + 任务 + 已执行历史 → 空 think + progress/action</code>。当前处于定版前验证阶段，B1 主线按 nanoAstra 采用事件分段、末端动作原语、progress、机器人专用 system prompt、能力保持混合与数值损失；关节空间动作段保留为 B2 对照；保留固定窗、action-only、CE-only、无 VL 混合等对照来定位收益，不要求先训练旧版再设计这些模块。各模块仍需实现与验证，现有启动器没有自动实现 Number Loss 或能力保持混合。</p>
 <p>nanoAstra 的 <strong>CP-SFT</strong> 指 capability-preserving supervised fine-tuning，仍是监督微调，不是 continued pretraining（CPT）。这里保留 CPT 是我们自己的可选对照，不应把两者混称。<a href="https://arxiv.org/html/2611.29338v1#S2.SS2" rel="noopener noreferrer" target="_blank">论文 §2.2</a></p>
 <p>若 CPT 指继续预训练，它可以用于更大规模的机器人轨迹与领域语义适配，但不自动获得指令跟随和可执行输出。后续用同一底层轨迹另导出按时间顺序组织的 CPT 视图，明确预测目标与 loss mask，再比较 <strong>SFT only vs CPT→SFT</strong>。两组使用同一评测集，记录各自训练数据、token 和算力预算。不能直接将 SFT 的 user 区域全部打开 loss，就视为已经定义好 CPT 实验。</p>
 <h4 id="data-plan-heading-2">快慢数据共用底座，分阶段交付</h4>
@@ -329,8 +364,8 @@
 </section><section class="section" id="design" aria-labelledby="design-title">
 <div class="section-head"><div><div class="overline">03 / MODEL & SUPERVISION</div><h2 id="design-title">同一个 VLM，四类监督与快慢输出</h2><p>区分实际后果、反事实分支和执行后的真实反馈。</p></div></div>
 <div class="panel" id="robot-interface">
-<h3>FAST v0：先定义接口与 prompt，再构造数据</h3>
-<p><span class="pill teal">2026-11-30 · 可审阅设计</span> <strong>先用 FineART 同本体的关节相对动作；保留真实多次尝试历史。</strong>现在明确输入、输出、时间、历史和标签来源，再用一条真实样本检查，随后审核 100 条候选。以下是 v0 草案，不是已经完成的批量训练集或实机控制器。事件分段、progress、能力保持与数值损失一起设计，统一末端几何仍为可选分支。</p>
+<h3>joint-v0 对照档案：接口、prompt 与单条试制</h3>
+<p><span class="pill teal">2026-11-30 · 可审阅设计</span> <strong>本节保存早期关节相对动作试制；保留真实多次尝试历史设计。</strong> 当前主线调整为<a href="#nanoastra-baseline">nanoAstra 复现优先</a>，本节不是已定版生产协议。现在明确输入、输出、时间、历史和标签来源，再用一条真实样本检查，随后审核 100 条候选。以下是 v0 草案，不是已经完成的批量训练集或实机控制器。事件分段、progress、能力保持与数值损失的设计继续保留；B1 方法复现需要末端几何，B2 关节对照不以末端转换为前置。</p>
 <div class="wm-flow"><div><strong>接口与 prompt</strong><br>固定含义和版本</div><span>→</span><div><strong>一条真实样本</strong><br>核对输入与还原</div><span>→</span><div><strong>100 条审阅</strong><br>检查事件与历史</div><span>→</span><div><strong>正式数据导出</strong><br>再进入 SFT</div></div>
 <p>操作定义保存在 <a href="../configs/fineart_fast_v0/profile.json">profile.json</a>、<a href="../configs/fineart_fast_v0/response.schema.json">response.schema.json</a>、<a href="../configs/fineart_fast_v0/data_recipe.json">data_recipe.json</a>；<a href="../configs/fineart_fast_v0/example.json">example.json</a> 是已有样本的具体审阅实例。这些是机器可读草案，方案正文仍只维护本 HTML。修改通道、参考点、节拍、历史含义或 horizon 时，需同步派生 profile、schema、prompt 和数据版本。</p>
 
@@ -415,7 +450,7 @@ The output is a review candidate. A deterministic exporter preserves action valu
 </details>
 
 <h4>动作定义：先锁定参考点与时间</h4>
-<p>14 是记录通道数，不等于已确认 14 个独立机械自由度。顺序如下；各通道物理单位、轴方向、耦合、硬限位与夹爪编码仍待硬件或发布说明核实，不能把全部通道当成弧度。</p>
+<p>14 是记录通道数。新取得的官方映射确认每臂 6 个旋转关节（rad）和 1 个对称夹爪开合量（单侧滑块位移，m）；带 gripper 名称的第 6 通道实际是腕部滚转。顺序仍按原字段保留，详见<a href="#fineart-official-geometry">官方几何核验</a>。下面的 v0 数值格式与历史 prompt 保持原样以便追溯。</p>
 <pre><code>left:  shoulder_pan, shoulder_lift, elbow_flex,
        wrist_angle, wrist_rotate, gripper, gripper_finger
 right: shoulder_pan, shoulder_lift, elbow_flex,
@@ -562,7 +597,7 @@ D[k] = A[k] - A[k-1]，k &gt; 0
 <tr><td>离线单条</td><td>源版本、state/action 通道顺序、连续帧、时间容差 0.0001 秒、四图哈希、历史早于当前时刻、当前 subtask 筛选、完整 JSON、固定六位小数、差分还原</td><td>源文件未做全量内容哈希；还原最大误差 1.28649×10⁻⁶ 是原始尺度的序列化误差，不是机械精度结论。</td></tr>
 <tr><td>实际模板</td><td>本地 Qwen3.5-0.8B processor + Swift qwen3_5：总长 3372 tokens，其中图像 880；assistant JSON 793；监督 799，其他 2573 被 mask。空 think 一次，训练/推理前缀一致，4096 下未截断。</td><td>没有加载模型权重。正式 9B 使用前需用其实际 processor 再查；没有测模型推理时延。输出 0.2 秒动作不等于 0.2 秒内生成。</td></tr>
 <tr><td>批量与真实历史</td><td>接口预留近期尝试、反馈和摘要；本例只填有来源的示教历史</td><td>失败/重试/恢复的证据和数量尚未审核；输入历史预算、事件阈值、正式 split 与代表性需在后续样本中验证。</td></tr>
-<tr><td>实机执行</td><td>动作与参考点定义明确；程序可以解析和还原源目标</td><td>单位、独立自由度/耦合、轴向、夹爪映射、限位、适配器和执行时序未验证，因此不宣称完整实机约束。</td></tr>
+<tr><td>实机执行</td><td>动作与参考点定义明确；程序可以解析和还原源目标</td><td>官方资料已补充名义单位、关节轴/限位和滑块映射；目标适配器、开合归一化、真实几何/时序和执行效果仍待验证，因此不宣称完整实机约束。</td></tr>
 </tbody></table></div>
 <p>本轮将 profile 更新为 <code>0.1.1-draft</code>，把固定小数格式、历史窗口与时间检查落到导出器；15 项相关测试通过。当前约束足以继续离线样例审阅，不把“能解析”当成“能可靠执行”。</p>
 <h4>事件与压缩：同一套设计内做对照</h4>
@@ -624,7 +659,7 @@ Target: discrepancy=grasp failed; next_action=reposition + retry
 <p><strong>训练</strong>：混合 D1 快模式 + D2 无选择的真实未来预测 + D3 慢模式比较 + D4 偏差纠正；可用一部分 SLOW 样本蒸馏动作目标回 FAST。不要把普通 Chain-of-Thought 的额外长度当作有效预测；与相同 token/候选计算量的 CoT/Best-of-K 对照。</p></div></div>
 </section><section class="section" id="experiments" aria-labelledby="experiments-title">
 <div class="section-head"><div><div class="overline">04 / EXPERIMENTS</div><h2 id="experiments-title">实验对照与推进门槛</h2><p>先证明动作表示，再证明未来预测能改善行动。</p></div></div>
-<div class="panel"><h3 id="stage1">动作表示对照：从基线逐项增加</h3><p class="small">首轮在关节空间设计包含事件分段、progress、能力保持与数值损失的 FAST 主方案，并保留逐项移除的对照；R2 的 EEF 转换是可选分支。设计纳入不等于代码已实现，现有启动器仍为 LoRA 基础 CE 路径；QLoRA 需另验依赖。</p><div class="tableWrap"><table class="tbl"><thead><tr><th width="105">实验</th><th width="156">时间 / 动作标签</th><th width="230">语言内容</th><th>核心问题</th></tr></thead><tbody>
+<div class="panel"><h3 id="stage1">动作表示对照：从基线逐项增加</h3><p class="small">下列 R0–R3 保留为动作表示与训练组件的对照矩阵；当前优先级以 B0/B1/B2 定义为准。B1 复现 nanoAstra 的末端语义原语；关节方案归入 B2，不替代原方法基线。设计纳入不等于代码已实现，现有启动器仍为 LoRA 基础 CE 路径；QLoRA 需另验依赖。</p><div class="tableWrap"><table class="tbl"><thead><tr><th width="105">实验</th><th width="156">时间 / 动作标签</th><th width="230">语言内容</th><th>核心问题</th></tr></thead><tbody>
 <tr><td><span class="pill dark">R0</span> 原始基线</td><td>固定时间窗的 <b>14D joint action tokens</b></td><td>任务指令 + 当前图像/状态</td><td>不使用事件语义化的数据，单纯把原始动作串行化后 SFT 能做到什么？</td></tr>
 <tr><td><span class="pill blue">R1</span> 事件对齐</td><td>行为事件切分；<b>joint-space 段动作</b></td><td>任务 + FineART subtask / progress</td><td>事件采样＋语义进度是否比固定窗有效？可加「无 progress」消融。</td></tr>
 <tr><td><span class="pill blue">R2</span> 语义动作</td><td><b>与 R1 完全相同决策点</b>；换成 EEF primitive</td><td>与 R1 相同的语言目标</td><td><b>R1 → R2</b> 尽量只测试动作表示转换，而不混入时间/语言因素。</td></tr>
