@@ -1,21 +1,18 @@
 # WorldModel 技术调研与数据规划
 
-## 新增研究主线｜Language-Native Embodied World Model（2026-11-30）
+## LLM 统一操控方案
 
-![原始生成风格的语言原生世界模型方案主图](reports/assets/language_native_world_model_generated.webp)
+**[方案 HTML](reports/nanoastra_fineart_semantic_world_model_roadmap.html)** · **[在线预览](https://htmlpreview.github.io/?https://github.com/Anguo-star/wm/blob/main/reports/nanoastra_fineart_semantic_world_model_roadmap.html)**
 
-- **[论文式主图（原始美术版 / 可编辑 HTML 版切换）](reports/language_native_world_model_blueprint.html)** · [在线预览](https://htmlpreview.github.io/?https://github.com/Anguo-star/wm/blob/main/reports/language_native_world_model_blueprint.html)
-- **[研究方案与待定问题（Markdown）](reports/language_native_world_model_plan.md)**：FineART 数据、语义动作 / Future SFT、同起点反事实、快慢 Thinking、真实反馈纠错、AReaL verified RL、实验矩阵与失败判据。
-- **[nanoAstra 来源数据与下载准备清单](reports/nanoastra_data_inventory.md)**：Honey-Data-V2、ABC-130K、AgiBot、HiFi-UMI、HY-UMI 官方链接，区分原始公开范围与论文实际用量；下载由用户自行处理。
-- **[原有 nanoAstra × FineART 路线图（已增补）](reports/nanoastra_fineart_semantic_world_model_roadmap.html)**：新增 H800 仿真适配、真机 action 准确度、跨本体重定向、真实/仿真数据比例与自建场景决策门。
+这条研究线统一在上述 HTML 更新：研究主图、FineART 数据制作、nanoAstra 来源数据清单、快慢思考架构、实验门槛、H800 仿真资源和持久化 Swift 环境。主图已内嵌，HTML 可单文件离线阅读。
 
-**硬件口径修正：H800，而非 A800。** 优先在 H800 节点用 CPU/OSMesa 跑 MuJoCo（LIBERO / RoboCasa）小规模评测；RoboTwin 的 SAPIEN Vulkan 在 H/A 系 GPU 上可能不稳定，Isaac Sim 5.1 官方不支持没有 RT Cores 的计算卡。需要大规模视觉仿真时采用 RTX 仿真 worker，H800 负责模型训练与推理。以上为方案判断，**尚未在本机跑过兼容性测试**。
+当前先审核 20–50 条 FineART FAST 样例，再扩量做 FAST SFT；9B 可用，CPT 保留为可选对照。快慢数据共用轨迹索引和未来证据，慢数据先在同一批轨迹上少量试制。下载由用户自行处理，不以集齐 nanoAstra 来源数据为首轮前置。
 
-**训练数据口径：** FineART 为真机遥操作记录，RoboTwin 公共动作轨迹为仿真数据。先核查 target action vs measured joint、时间延迟、FK/IK、TCP 和机器人坐标系；不要按相同 14D 直接跨平台执行。后续以真实数据锚定操作精度，以仿真补足反事实、失败与纠错，再通过 closed-loop success 判断收益。
+- [快慢数据制作顺序](reports/nanoastra_fineart_semantic_world_model_roadmap.html#data-plan)
+- [来源数据与官方链接](reports/nanoastra_fineart_semantic_world_model_roadmap.html#datasets)
+- [环境与云侧启动](reports/nanoastra_fineart_semantic_world_model_roadmap.html#runtime)
 
-**当前执行建议：** 首轮先用 FineART 合成快思考数据，不以集齐 nanoAstra 原始数据为前置；建议从 Qwen3.5-9B 的 FAST SFT 开始，CPT 保留为对照，模型规模可配置。快慢共用 episode / 时间 / 动作段索引并保留未来证据；先审核 FAST 样例，再在同一批轨迹上试制少量慢思考样例，确认格式后决定是否联合扩量，不同时启动两套全量标签生产。详见[数据合成与训练顺序](reports/language_native_world_model_plan.md#9-建议的执行优先级)。
-
----
+原 Markdown 方案与数据清单仅保留历史链接入口，不再维护第二份方案正文。通用 WorldModel / JEPA / Predictor 调研仍由独立的 `index.html` 维护。
 
 ## 本地训练环境
 
@@ -25,11 +22,11 @@
 - [WM 云侧入口与旧任务共存](environments/swift/CLOUD_STARTUP.md)：旧 `algorithm/ag_algo/startup.sh` 保持原样；WM 使用独立 `startup_wm.sh`，或仅在 WM 任务中将 `run_shell_script` 设置为 `scripts/startup_from_legacy.sh`。
 - 下面的数据容量描述是历史核验记录；本地下载完成量以实际文件与 episode 审计为准。
 
-## 专项实验路线图
+## 独立的 WorldModel / Predictor 技术调研
 
-- [nanoAstra × FineART：Language-First Embodied Learning 实验路线图](reports/nanoastra_fineart_semantic_world_model_roadmap.html)：阶段一比较 LeRobot/FineART 的数据处理与 SFT，阶段二验证语言未来状态预测和闭环动作选择；[网页预览](https://htmlpreview.github.io/?https://github.com/Anguo-star/wm/blob/main/reports/nanoastra_fineart_semantic_world_model_roadmap.html)。
+[index.html](index.html) 是另一份独立的中文技术调研报告，包含通用世界模型设计、数据目录、训练配方与 Predictor 专项探索。它与上面的 LLM 统一操控方案分别维护。
 
-`index.html` 是独立可打开的中文报告，保留技术调研、通用世界模型设计、34 项数据目录、16 组训练配方及专项探索。
+以下为该调研的历史记录。
 
 2026-11-26 新版 Predictor 方案已写入 HTML：目录收录按监督适配、采用证据和可用性判断，区分默认训练、增量、专项与评测。新增 Gen-HumanEgo、EgoMimic、HoloAssist、HD-EPIC、Open-HumanWAM-50K，并保存 10 组采用证据与选型决定。
 
