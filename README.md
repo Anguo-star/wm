@@ -12,8 +12,17 @@
 
 **训练数据口径：** FineART 为真机遥操作记录，RoboTwin 公共动作轨迹为仿真数据。先核查 target action vs measured joint、时间延迟、FK/IK、TCP 和机器人坐标系；不要按相同 14D 直接跨平台执行。后续以真实数据锚定操作精度，以仿真补足反事实、失败与纠错，再通过 closed-loop success 判断收益。
 
+**当前执行建议：** 首轮先用 FineART 合成快思考数据，不以集齐 nanoAstra 原始数据为前置；建议从 Qwen3.5-9B 的 FAST SFT 开始，CPT 保留为对照，模型规模可配置。快慢共用 episode / 时间 / 动作段索引并保留未来证据；先审核 FAST 样例，再在同一批轨迹上试制少量慢思考样例，确认格式后决定是否联合扩量，不同时启动两套全量标签生产。详见[数据合成与训练顺序](reports/language_native_world_model_plan.md#9-建议的执行优先级)。
+
 ---
 
+## 本地训练环境
+
+- [持久化 uv 环境、源码 Swift 启动与 FineART 数据处理计划](environments/swift/README.md)：支持当前 FAST SFT 路线，环境放在 `dataset/ag_data/wm_runtime/`。
+- 首次构建：`bash scripts/setup_swift_env.sh`；新容器挂载后：`source scripts/wm_env.sh`。
+- 环境检查：`python scripts/check_swift_env.py --gpu`；训练入口：`bash scripts/train_fineart.sh`（需设置模型与转换后的 train/val JSONL 路径）。
+- [WM 云侧入口与旧任务共存](environments/swift/CLOUD_STARTUP.md)：旧 `algorithm/ag_algo/startup.sh` 保持原样；WM 使用独立 `startup_wm.sh`，或仅在 WM 任务中将 `run_shell_script` 设置为 `scripts/startup_from_legacy.sh`。
+- 下面的数据容量描述是历史核验记录；本地下载完成量以实际文件与 episode 审计为准。
 
 ## 专项实验路线图
 

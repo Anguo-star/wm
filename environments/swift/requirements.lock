@@ -1,0 +1,874 @@
+absl-py==2.5.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   tensorboard
+accelerate==1.16.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   peft
+    #   trl
+addict==2.4.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+aiohappyeyeballs==2.7.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   aiohttp
+aiohttp==3.14.5
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   fsspec
+aiosignal==1.4.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   aiohttp
+aliyun-python-sdk-core==2.16.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   aliyun-python-sdk-kms
+    #   oss2
+aliyun-python-sdk-kms==2.16.5
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   oss2
+annotated-doc==0.0.7
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   fastapi
+    #   typer
+annotated-types==0.8.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   pydantic
+anyio==4.16.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   fastapi
+    #   httpx
+    #   httpx2
+    #   openai
+    #   starlette
+attrdict==2.0.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+attrs==26.1.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   aiohttp
+audioread==3.1.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   librosa
+av==16.1.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+    #   qwen-vl-utils
+binpacking==2.0.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+certifi==2026.11.20
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   httpcore
+    #   httpx
+    #   requests
+cffi==2.1.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   cryptography
+    #   soundfile
+cfgv==3.5.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   pre-commit
+charset-normalizer==3.5.3
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   requests
+click==8.5.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   huggingface-hub
+    #   nltk
+    #   uvicorn
+cloudpickle==3.1.3
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   joblib
+contourpy==1.3.3
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   matplotlib
+cpm-kernels==1.0.11
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+crcmod==1.7
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   oss2
+cryptography==50.0.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   aliyun-python-sdk-core
+    #   modelscope-hub
+cycler==0.12.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   matplotlib
+dacite==1.9.3
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+datasets==4.8.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   trl
+decorator==5.3.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   librosa
+decord==0.6.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+deepspeed==0.19.3
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+defusedxml==0.7.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   nltk
+dill==0.4.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   datasets
+    #   multiprocess
+distlib==0.4.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   virtualenv
+einops==0.8.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   deepspeed
+expecttest==0.3.0
+    # via -r wm/environments/swift/../../../ms-swift/requirements/tests.txt
+fastapi==0.165.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+filelock==4.3.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   datasets
+    #   huggingface-hub
+    #   modelscope
+    #   modelscope-hub
+    #   python-discovery
+    #   torch
+    #   virtualenv
+flake8==7.5.0
+    # via -r wm/environments/swift/../../../ms-swift/requirements/tests.txt
+fonttools==4.69.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   matplotlib
+frozenlist==1.8.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   aiohttp
+    #   aiosignal
+fsspec==2026.2.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   datasets
+    #   huggingface-hub
+    #   torch
+grpcio==1.85.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   tensorboard
+h11==0.16.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   httpcore
+    #   httpcore2
+    #   uvicorn
+h5py==3.16.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+hf-xet==1.8.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   huggingface-hub
+hjson==3.1.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   deepspeed
+httpcore==1.0.9
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   httpx
+httpcore2==2.16.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   httpx2
+httpx==0.29.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   datasets
+    #   huggingface-hub
+httpx2==2.16.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   openai
+huggingface-hub==1.33.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   accelerate
+    #   datasets
+    #   peft
+    #   timm
+    #   tokenizers
+    #   transformers
+identify==2.6.20
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   pre-commit
+idna==3.20
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   anyio
+    #   httpx
+    #   httpx2
+    #   requests
+    #   yarl
+imageio-ffmpeg==0.6.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+importlib-metadata==10.2.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+iniconfig==2.3.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   pytest
+isort==9.0.2
+    # via -r wm/environments/swift/../../../ms-swift/requirements/tests.txt
+jinja2==3.1.6
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+jiter==0.19.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   openai
+jmespath==1.1.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   aliyun-python-sdk-core
+joblib==1.6.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   librosa
+    #   nltk
+    #   scikit-learn
+json-repair==0.64.9
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+kiwisolver==1.5.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   matplotlib
+lazy-importer==0.1.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   importlib-metadata
+lazy-loader==0.6
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   librosa
+librosa==0.11.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+llvmlite==0.50.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   numba
+markdown==3.11.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   tensorboard
+markdown-it-py==4.3.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   rich
+markupsafe==3.0.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   jinja2
+    #   werkzeug
+matplotlib==3.11.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+mccabe==0.7.0
+    # via flake8
+mdurl==0.1.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   markdown-it-py
+modelscope==1.40.3
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   -r wm/environments/swift/../../../ms-swift/requirements/tests.txt
+modelscope-hub==0.7.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   modelscope
+mpmath==1.3.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   sympy
+msgpack==1.2.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   deepspeed
+    #   librosa
+multidict==7.2.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   aiohttp
+    #   yarl
+multiprocess==0.70.19
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   datasets
+mypy-extensions==1.2.0
+    # via isort
+narwhals==2.29.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   scikit-learn
+networkx==3.6.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+ninja==1.13.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+    #   deepspeed
+nltk==3.10.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+nodeenv==1.12.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   pre-commit
+numba==0.68.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   librosa
+numpy==1.26.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   -r wm/environments/swift/requirements.in
+    #   accelerate
+    #   contourpy
+    #   datasets
+    #   decord
+    #   deepspeed
+    #   h5py
+    #   librosa
+    #   matplotlib
+    #   numba
+    #   opencv-python-headless
+    #   pandas
+    #   peft
+    #   scikit-learn
+    #   scipy
+    #   soundfile
+    #   soxr
+    #   tensorboard
+    #   torchvision
+    #   transformers
+nvidia-cublas-cu12==12.6.4.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   nvidia-cudnn-cu12
+    #   nvidia-cusolver-cu12
+    #   torch
+nvidia-cuda-cupti-cu12==12.6.80
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+nvidia-cuda-nvrtc-cu12==12.6.77
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+nvidia-cuda-runtime-cu12==12.6.77
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+nvidia-cudnn-cu12==9.10.2.21
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+nvidia-cufft-cu12==11.3.0.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+nvidia-cufile-cu12==1.11.1.6
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+nvidia-curand-cu12==10.3.7.77
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+nvidia-cusolver-cu12==11.7.1.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+nvidia-cusparse-cu12==12.5.4.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   nvidia-cusolver-cu12
+    #   torch
+nvidia-cusparselt-cu12==0.7.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+nvidia-nccl-cu12==2.27.3
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+nvidia-nvjitlink-cu12==12.6.85
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   nvidia-cufft-cu12
+    #   nvidia-cusolver-cu12
+    #   nvidia-cusparse-cu12
+    #   torch
+nvidia-nvtx-cu12==12.6.77
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+openai==3.60.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+opencv-python-headless==4.11.0.86
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+opentelemetry-api==1.45.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   fastapi
+oss2==2.19.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+packaging==26.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+    #   accelerate
+    #   datasets
+    #   deepspeed
+    #   huggingface-hub
+    #   lazy-loader
+    #   matplotlib
+    #   modelscope
+    #   peft
+    #   pooch
+    #   pytest
+    #   qwen-vl-utils
+    #   tensorboard
+    #   transformers
+    #   trl
+    #   virtualenv
+    #   wheel
+pandas==3.0.6
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   datasets
+peft==0.18.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   -r wm/environments/swift/requirements.in
+pillow==13.0.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   matplotlib
+    #   qwen-vl-utils
+    #   tensorboard
+    #   torchvision
+platformdirs==4.14.9
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   pooch
+    #   virtualenv
+pluggy==1.7.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   pytest
+pooch==1.9.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   librosa
+pre-commit==4.7.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/tests.txt
+    #   -r wm/environments/swift/requirements.in
+propcache==0.5.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   aiohttp
+    #   yarl
+protobuf==7.36.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   tensorboard
+psutil==7.2.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   accelerate
+    #   deepspeed
+    #   peft
+py-cpuinfo==9.0.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   deepspeed
+pyarrow==23.0.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+    #   datasets
+pycodestyle==2.15.0
+    # via flake8
+pycparser==3.12
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   cffi
+pycryptodome==4.6.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   oss2
+pydantic==2.14.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   deepspeed
+    #   fastapi
+    #   openai
+    #   typer
+pydantic-core==2.50.5
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   pydantic
+pyflakes==4.1.0
+    # via flake8
+pygments==2.21.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   pytest
+    #   rich
+pyparsing==3.3.3
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   matplotlib
+pytest==8.4.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/tests.txt
+    #   -r wm/environments/swift/requirements.in
+python-dateutil==4.0.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   matplotlib
+    #   pandas
+python-discovery==1.9.8
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   virtualenv
+pyyaml==6.0.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   accelerate
+    #   datasets
+    #   huggingface-hub
+    #   peft
+    #   pre-commit
+    #   timm
+    #   transformers
+qwen-vl-utils==0.0.14
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+regex==2026.11.25
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   nltk
+    #   tiktoken
+    #   transformers
+requests==2.34.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   datasets
+    #   modelscope
+    #   modelscope-hub
+    #   oss2
+    #   pooch
+    #   qwen-vl-utils
+    #   tiktoken
+rich==15.0.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   typer
+rouge==1.0.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+safetensors==0.8.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   accelerate
+    #   peft
+    #   timm
+    #   transformers
+scikit-learn==1.9.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/tests.txt
+    #   librosa
+scipy==1.17.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   librosa
+    #   scikit-learn
+sentencepiece==0.2.3
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+setuptools==80.10.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+    #   modelscope
+    #   tensorboard
+    #   triton
+shellingham==1.5.4
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   typer
+simplejson==4.3.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+six==1.17.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   attrdict
+    #   oss2
+    #   rouge
+sniffio==1.3.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   openai
+sortedcontainers==2.4.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+soundfile==0.14.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   librosa
+soxr==1.2.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   librosa
+starlette==1.10.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   fastapi
+sympy==1.14.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+tensorboard==2.21.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+tensorboard-data-server==0.7.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   tensorboard
+threadpoolctl==3.8.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   scikit-learn
+tiktoken==0.14.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+timm==1.0.31
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+tokenizers==0.22.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   transformers
+torch==2.8.0+cu126
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+    #   accelerate
+    #   deepspeed
+    #   peft
+    #   timm
+    #   torchvision
+torchvision==0.23.0+cu126
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+    #   timm
+tqdm==4.70.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   datasets
+    #   deepspeed
+    #   huggingface-hub
+    #   modelscope
+    #   modelscope-hub
+    #   nltk
+    #   peft
+    #   transformers
+transformers==5.12.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   -r wm/environments/swift/requirements.in
+    #   peft
+    #   transformers-stream-generator
+    #   trl
+transformers-stream-generator==0.0.5
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+triton==3.4.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   torch
+trl==0.29.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+    #   -r wm/environments/swift/requirements.in
+truststore==0.10.5
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   httpcore2
+    #   httpx2
+typer==0.29.3
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   transformers
+typing-extensions==4.16.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   aiohttp
+    #   aiosignal
+    #   anyio
+    #   fastapi
+    #   grpcio
+    #   httpx2
+    #   huggingface-hub
+    #   librosa
+    #   openai
+    #   opentelemetry-api
+    #   pydantic
+    #   pydantic-core
+    #   soundfile
+    #   starlette
+    #   torch
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   fastapi
+    #   pydantic
+tzdata==2026.6
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   python-dateutil
+urllib3==2.8.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   modelscope
+    #   modelscope-hub
+    #   requests
+uvicorn==0.55.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt
+virtualenv==21.15.14
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   pre-commit
+werkzeug==3.1.9
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   tensorboard
+wheel==0.48.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/requirements.in
+xxhash==4.1.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   datasets
+yapf==0.30.0
+    # via -r wm/environments/swift/../../../ms-swift/requirements/tests.txt
+yarl==1.25.1
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   aiohttp
+zipp==4.1.2
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   importlib-metadata
+zstandard==0.25.0
+    # via
+    #   -c wm/environments/swift/requirements.lock
+    #   -r wm/environments/swift/../../../ms-swift/requirements/framework.txt

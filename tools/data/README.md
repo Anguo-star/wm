@@ -62,6 +62,25 @@ python wm_data.py plan --config datasets.lock.json --all-datasets --out wm_audit
 
 ## 自有清单和本地统计
 
+### FineART 本地内容抽检
+
+`inspect_lerobot_local.py` 用于已下载 FineART LeRobot v3 快照的只读、有界抽样：
+读取 episode 行数、state/action 的一帧对齐，以及可选的各相机起始帧。它会读取本地训练数据内容，
+与 `wm_data.py plan` 的远端元数据核验用途不同；不修改原始文件，也不代表全量下载或动作语义审计已通过。
+需要 NumPy、PyArrow，使用 `--decode` 时还需要 PyAV；这些依赖已在 WM 的持久化 Swift 环境中，
+本目录的轻量 `requirements.txt` 不包含它们。仓库内运行方式：
+
+```bash
+source scripts/wm_env.sh  # 在 wm 仓库根目录执行
+python tools/data/inspect_lerobot_local.py \
+  --root "$WM_DATA_ROOT/lerobot/FineART" --sample-episodes 3 --decode \
+  --output "$WM_RUNTIME/logs/fineart-local-probe.json"
+```
+
+这不是 FAST/SLOW 数据转换器；正式数据合成顺序见仓库 `reports/language_native_world_model_plan.md`。
+
+### 自有清单
+
 若已有授权 HTTP(S) 地址，在 `manual_urls_template.csv` 中填写 `dataset,path,url`：
 
 ```bash
