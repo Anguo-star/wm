@@ -77,7 +77,30 @@ python tools/data/inspect_lerobot_local.py \
   --output "$WM_RUNTIME/logs/fineart-local-probe.json"
 ```
 
-这不是 FAST/SLOW 数据转换器；正式数据合成顺序见仓库 `reports/language_native_world_model_plan.md`。
+正式数据合成顺序见[统一方案](../../reports/nanoastra_fineart_semantic_world_model_roadmap.html#data-plan)。
+
+### FineART 100 条候选与单条样本审阅
+
+`build_fineart_pilot.py` 只读取本地已下载文件，按固定任务列表与 seed 选择 10 类任务、
+每类 2 个 episode、每条 5 个时刻。输出到持久化盘，不向仓库提交原始数据或派生图像。
+
+```bash
+source scripts/wm_env.sh
+# --out 必须为新目录，避免覆盖已有审阅记录。
+python tools/data/build_fineart_pilot.py \
+  --root "$WM_DATA_ROOT/lerobot/FineART" \
+  --out "$WM_RUNTIME/data/processed/fineart_pilot100_v1"
+python tools/data/render_fineart_sample.py \
+  --pilot "$WM_RUNTIME/data/processed/fineart_pilot100_v1" \
+  --sample ep08365_f000253
+```
+
+输出 `manifest.jsonl`、`selection.json`、四视角当前帧与独立保存的后 1 秒帧、原始 30×14 动作段，
+以及单条样本的 `review.html`、原始行和目标字段设计 JSON。HTML 是数据审阅产物，不是另一份方案文档。
+所有候选标记 `pilot_review_only`，当前未做批量模型标注、未划分正式训练/验证集、未转换为 EEF 指令。
+检查下载完成标记、统一 revision、完整行数、连续帧号、视频末尾及抽取时间；不把这些检查等同于全库内容哈希审计。
+
+可运行 `python -m pytest -q tests/test_fineart_pilot.py` 验证时间边界和视频读取。
 
 ### 自有清单
 

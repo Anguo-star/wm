@@ -536,7 +536,7 @@ Target: discrepancy=grasp failed; next_action=reposition + retry
 </section><section class="section" id="runtime" aria-labelledby="runtime-title">
 <div class="section-head"><div><div class="overline">06 / ENVIRONMENT</div><h2 id="runtime-title">持久化环境与云侧启动</h2><p>已验证的工程基础，以及正式实验仍需完成的部分。</p></div></div>
 <div class="triple"><article class="mini-card"><div class="n">VERIFIED</div><h3>uv · 本地源码 · H800</h3><p>180 个包通过依赖检查；8 卡 BF16 / NCCL 通过；Qwen3.5-0.8B 合成样例完成双卡 2 步 LoRA + ZeRO-2 训练。</p></article><article class="mini-card"><div class="n">ISOLATED</div><h3>旧任务入口保持原样</h3><p>固定云入口通过仅供 WM 使用的转接脚本进入独立环境；也可直接使用 startup_wm.sh。18 项启动集成测试通过。</p></article><article class="mini-card"><div class="n">PENDING</div><h3>正式数据与效果验证</h3><p>尚未生成正式 FAST/SLOW 训练集；9B 正式训练、动作回放、仿真与 AReaL RL 均未完成验证。</p></article></div>
-<div class="panel"><h3>新容器挂载后的环境检查</h3><p class="small">保持构建时的绝对挂载路径。激活环境无需联网，启动不自动安装依赖或下载数据。</p><pre><code>cd /opt/huawei/explorer-env/dataset/ag_data/code/wm
+<div class="panel"><p><strong>2026-11-30 · 数据准备进展：</strong>已从本地完整可读的 FineART 中选取 100 条候选窗口（10 类任务、20 个 episode、每条 5 个时刻），四视角当前/未来帧共 800 张已解码检查。已制作 episode 8365、8.43 秒的单条审阅页；本轮先理解原始字段与标签，尚未批量模型标注、未划分正式训练/验证集、未开始训练。候选与审阅产物保存在 <code>wm_runtime/data/processed/fineart_pilot100_v1/</code>，复现命令见 <a href="../tools/data/README.md#fineart-100-条候选与单条样本审阅">数据工具说明</a>。</p><h3>新容器挂载后的环境检查</h3><p class="small">保持构建时的绝对挂载路径。激活环境无需联网，启动不自动安装依赖或下载数据。</p><pre><code>cd /opt/huawei/explorer-env/dataset/ag_data/code/wm
 source scripts/wm_env.sh
 python scripts/check_swift_env.py --gpu</code></pre><h3>平台固定旧入口时，仅 WM 任务选择转接脚本</h3><pre><code>export work_dir=/opt/huawei/explorer-env/dataset/ag_data/code/ms-swift
 export run_shell_script=/opt/huawei/explorer-env/dataset/ag_data/code/wm/scripts/startup_from_legacy.sh
