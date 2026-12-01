@@ -1,14 +1,23 @@
-"""Canonical FAST action JSON shared by data export and downstream parsing.
+"""Parse and serialize the versioned mm/deg EEF action protocol.
 
-EEF + gripper v2: world rotations (deg), translations (cm), carriage deltas (mm).
-This validates representation, not robot feasibility or task success.
+Robot names, encoding grids and gripper limits come from a robot profile.
+FineART is the default; another robot supplies its own profile and source adapter.
 """
 
 import json
 import math
 import re
 
-PROTOCOL_ID = "fineart_ee_gripper_v2_candidate"
+from robot_profile import (
+    DEFAULT_PROFILE,
+    decimal,
+    gripper_spec,
+    is_on_grid,
+    profile_identity,
+    quantize,
+    strict_json,
+)
+
 COMMAND_ORDER = (
     ("rotate", "roll"),
     ("rotate", "pitch"),
@@ -19,39 +28,48 @@ COMMAND_ORDER = (
     ("grip", None),
 )
 NUMBER = r"[+-](?:0|[1-9][0-9]*)\.[0-9]+"
-COMMAND = re.compile(
-    rf"(?:(move|rotate) (x|y|z|roll|pitch|yaw)|(?P<grip>grip)) ({NUMBER})"
-)
-CARRIAGE_LIMIT_MM = 44.0
+COMMAND = re.compile(rf"(?:(move|rotate) (x|y|z|roll|pitch|yaw)|(grip)) ({NUMBER})")
 
 
-def parse_command(command: str) -> tuple[str, str | None, float]:
+def format_command(kind, axis, value, profile=DEFAULT_PROFILE):
+    if (kind, axis) not in COMMAND_ORDER:
+        raise ValueError("Unsupported command/axis")
+    spec = profile["actions"][kind]
+    value = quantize(value, spec)
+    if not value:
+        return None
+    prefix = kind if axis is None else f"{kind} {axis}"
+    return f"{prefix} {value:+.{spec['decimals']}f}"
+
+
+def parse_command(command, profile=DEFAULT_PROFILE):
     if command == "wait":
         return "wait", None, 0.0
     if not isinstance(command, str) or not (match := COMMAND.fullmatch(command)):
         raise ValueError(f"Invalid command: {command!r}")
-    kind, axis, grip, number = match.groups()
-    if grip:
-        kind = grip
+    kind, axis, grip, text = match.groups()
+    kind = grip or kind
     if (kind, axis) not in COMMAND_ORDER:
         raise ValueError(f"Wrong axis for {kind}")
-    digits = 1 if kind == "rotate" else 2
-    value = float(number)
-    if not math.isfinite(value) or value == 0 or len(number.split(".")[1]) != digits:
-        raise ValueError(
-            "Commands require finite nonzero values at canonical precision"
-        )
-    if kind == "grip" and abs(value) > CARRIAGE_LIMIT_MM:
-        raise ValueError("Carriage delta exceeds the 44 mm nominal travel")
-    return kind, axis, value
+    spec, value = profile["actions"][kind], decimal(text)
+    if (
+        not value
+        or len(text.split(".")[1]) != spec["decimals"]
+        or not is_on_grid(value, spec["quantum"])
+        or not math.isfinite(float(value))
+    ):
+        raise ValueError("Command must be nonzero, canonical and on its encoding grid")
+    return kind, axis, float(value)
 
 
-def parse_arm(commands: list[str]) -> list[tuple[str, str | None, float]]:
-    if not isinstance(commands, list) or not 1 <= len(commands) <= 7:
-        raise ValueError(
-            "Arm commands must be a nonempty list of at most seven commands"
-        )
-    parsed = [parse_command(command) for command in commands]
+def parse_arm(commands, profile=DEFAULT_PROFILE, effector=None):
+    if not isinstance(commands, list) or not 1 <= len(commands) <= len(COMMAND_ORDER):
+        raise ValueError("Expected one to seven arm commands")
+    parsed = [parse_command(command, profile) for command in commands]
+    if effector is not None:
+        allowed = profile["effectors"][effector]["commands"]
+        if any(kind not in allowed for kind, _, _ in parsed):
+            raise ValueError("Command is unsupported by this effector")
     if any(kind == "wait" for kind, _, _ in parsed):
         if commands != ["wait"]:
             raise ValueError("wait must be the sole arm command")
@@ -59,32 +77,49 @@ def parse_arm(commands: list[str]) -> list[tuple[str, str | None, float]]:
     order = [COMMAND_ORDER.index((kind, axis)) for kind, axis, _ in parsed]
     if order != sorted(set(order)):
         raise ValueError(
-            "Commands must have unique axes in roll/pitch/yaw/x/y/z/grip order"
+            "Commands require unique axes in roll/pitch/yaw/x/y/z/grip order"
         )
     return parsed
 
 
-def decode_carriage(current_mm: float, commands: list[str]) -> float:
-    """Decode the named carriage coordinate, not full jaw width; never clip."""
-    if (
-        not isinstance(current_mm, (int, float))
-        or isinstance(current_mm, bool)
-        or not math.isfinite(current_mm)
-        or not 0 <= current_mm <= CARRIAGE_LIMIT_MM
-        or abs(current_mm - round(current_mm, 2)) > 1e-8
-    ):
-        raise ValueError("Carriage state must be on the 0.01 mm grid within [0,44]")
-    for kind, _, value in parse_arm(commands):
+def decode_carriage(current_mm, commands, profile=DEFAULT_PROFILE, effector=None):
+    """Decode the profile's gripper coordinate without clipping or normalization."""
+    g = gripper_spec(profile, effector)
+    lo, hi = map(decimal, g["range_mm"])
+    q = decimal(profile["actions"]["grip"]["quantum"])
+    current = decimal(current_mm)
+    if not lo <= current <= hi or not is_on_grid(current, q):
+        raise ValueError("Gripper state is outside its range or encoding grid")
+    for kind, _, value in parse_arm(commands, profile, effector):
         if kind == "grip":
-            current_mm = round(current_mm + value, 2)
-    if not 0 <= current_mm <= CARRIAGE_LIMIT_MM:
-        raise ValueError("Decoded carriage target is outside [0,44] mm")
-    return current_mm
+            current += decimal(value)
+    if not lo <= current <= hi:
+        raise ValueError("Decoded gripper target is outside the profile range")
+    return float(current)
 
 
-def validate_context(response: dict, user: dict) -> None:
-    """Check the step schedule and state-dependent carriage limits, without IK."""
-    validate_response(response)
+def validate_response(response, profile=DEFAULT_PROFILE):
+    if not isinstance(response, dict) or set(response) != {"progress", "steps"}:
+        raise ValueError("Response requires exactly progress and steps")
+    progress = response["progress"]
+    if progress is not None and (not isinstance(progress, str) or not progress.strip()):
+        raise ValueError("progress must be nonempty text or null")
+    steps = response["steps"]
+    if not isinstance(steps, list) or not steps:
+        raise ValueError("steps must be a nonempty list")
+    for step in steps:
+        if not isinstance(step, dict) or set(step) != set(profile["effectors"]):
+            raise ValueError("Step effectors differ from the robot profile")
+        for arm in profile["effectors"]:
+            parse_arm(step[arm], profile, arm)
+
+
+def validate_context(response, user, profile=DEFAULT_PROFILE):
+    validate_response(response, profile)
+    if user.get("action_profile") != profile_identity(profile):
+        raise ValueError(
+            "Protocol/robot/encoding profile mismatch; no implicit migration"
+        )
     control = user["control"]
     fps, ticks = control["source_fps"], control["step_ticks"]
     if (
@@ -97,51 +132,21 @@ def validate_context(response: dict, user: dict) -> None:
         or any(type(t) is not int or t <= 0 for t in ticks)
     ):
         raise ValueError("Invalid source clock or action step schedule")
-    for arm in ("left", "right"):
-        current = user["state"][arm]["carriage_mm"]
-        for step in response["steps"]:
-            current = decode_carriage(current, step[arm])
+    for arm, capability in profile["effectors"].items():
+        if "grip" in capability["commands"]:
+            current = user["state"][arm][capability["gripper"]["state_field"]]
+            for step in response["steps"]:
+                current = decode_carriage(current, step[arm], profile, arm)
 
 
-def validate_response(response: dict) -> None:
-    if not isinstance(response, dict) or set(response) != {"progress", "steps"}:
-        raise ValueError("Response requires exactly progress and steps")
-    progress = response["progress"]
-    if progress is not None and (not isinstance(progress, str) or not progress.strip()):
-        raise ValueError("progress must be nonempty text or null")
-    steps = response["steps"]
-    if not isinstance(steps, list) or not steps:
-        raise ValueError("steps must be a nonempty list")
-    for step in steps:
-        if not isinstance(step, dict) or set(step) != {"left", "right"}:
-            raise ValueError("Each step requires exactly left and right")
-        for arm in ("left", "right"):
-            parse_arm(step[arm])
-
-
-def _unique_object(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"Duplicate JSON key: {key}")
-        result[key] = value
-    return result
-
-
-def _invalid_constant(value):
-    raise ValueError(f"Invalid JSON constant: {value}")
-
-
-def parse_response(text: str) -> dict:
-    response = json.loads(
-        text, object_pairs_hook=_unique_object, parse_constant=_invalid_constant
-    )
-    validate_response(response)
+def parse_response(text, profile=DEFAULT_PROFILE):
+    response = strict_json(text)
+    validate_response(response, profile)
     return response
 
 
-def serialize_response(response: dict) -> str:
-    validate_response(response)
+def serialize_response(response, profile=DEFAULT_PROFILE):
+    validate_response(response, profile)
     return json.dumps(
         response, ensure_ascii=False, separators=(",", ":"), allow_nan=False
     )

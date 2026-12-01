@@ -1,5 +1,5 @@
 {
-  "status": "pre_freeze_reproduction_plan",
+  "status": "action_encoding_frozen; structured_context_prediction_verification_design_pending",
   "bulk_data_production_enabled": false,
   "final_protocol_frozen": false,
   "primary_direction": "nanoAstra method reproduction; retain joint-v0 as diagnostic control",
@@ -48,7 +48,7 @@
       "adapt": [
         "FineART URDF and camera/state conventions",
         "FineART TCP reference",
-        "verified gripper normalization",
+        "physical gripper displacement with explicit units and mapping",
         "robot-specific execution adapter"
       ],
       "rebuild_missing": [
@@ -57,7 +57,7 @@
       ],
       "not_claimed": "same training data/distribution/budget or bit-identical reconstruction of the original checkpoint",
       "full_recipe": "paper reports full-parameter training; current CE LoRA launcher is only a separate resource-limited control",
-      "status": "geometry_assets_available; conversion_and_validation_pending"
+      "status": "FAST protocol/encoding frozen; pilot source, numeric and template checks passed; no training"
     },
     {
       "id": "B2",
@@ -84,5 +84,77 @@
     "training/inference template and numerical loss checked",
     "episode-disjoint evaluation fixed"
   ],
-  "current_gate_status": "only source availability and name/unit mapping audit complete; no production freeze"
+  "current_gate_status": "FAST data path checked on 100 pilot windows; 95 source-valid; 5 timing mismatches isolated. Training and hardware evaluation remain pending.",
+  "protocol_freeze_scope": {
+    "protocol_id": "ee_delta_mm_deg_v3",
+    "robot_profile_id": "fineart_trossen_v1",
+    "encoding_profile_id": "fineart_standard_v1",
+    "includes": [
+      "units",
+      "grammar",
+      "quantization",
+      "rounding",
+      "relative coordinate semantics"
+    ],
+    "excludes": [
+      "semantic event segmentation",
+      "training mixture and split",
+      "hardware replay",
+      "SLOW labels",
+      "structured system and observation context",
+      "evidence and actual attempt history",
+      "action-conditioned semantic future prediction",
+      "field verification and RL reward contract"
+    ]
+  },
+  "action_protocol_rules_frozen": true,
+  "action_encoding_frozen": true,
+  "structured_design": {
+    "status": "core_design_draft_not_implemented",
+    "required_before_bulk_production": true,
+    "canonical_document": "reports/nanoastra_fineart_semantic_world_model_roadmap.html#structured-contract",
+    "scope": [
+      "system contract and robot capabilities",
+      "task and current observations with evidence",
+      "actual attempt history and execution feedback",
+      "action-conditioned semantic state changes",
+      "shared executable action protocol",
+      "independent outcome verification and supervision masks"
+    ],
+    "principles": [
+      "separate observations, inferences, predictions and verified outcomes",
+      "define field types, units, frames, time anchors, entity IDs, provenance and unknown values",
+      "keep model inputs causal; future observations are offline targets or later-turn feedback",
+      "verify only observable fields using evidence independent of the prediction",
+      "separate commanded targets from measured results and task success",
+      "retain compact task-relevant state and predicted changes; do not require image generation",
+      "share causal input and action semantics across FAST and SLOW",
+      "version core schema, robot profiles and task predicate extensions"
+    ],
+    "still_to_define": [
+      "field schemas and predicate vocabulary",
+      "evidence availability and uncertainty representation",
+      "prediction horizon and linkage to candidate actions",
+      "verifier implementations, tolerances, masks and reward aggregation",
+      "FAST/SLOW rendering, token budgets and representative causal examples"
+    ],
+    "related_sources": [
+      {
+        "name": "nanoAstra",
+        "url": "https://github.com/Hugo-AGI/nanoAstra/blob/5a99fb76664c51df95843fda4fa6cbd69e7edc12/nanoastra/prompt.py",
+        "coverage": "robot/context/state/result templates and progress+steps; no explicit future-state verification schema in this prompt"
+      },
+      {
+        "name": "ECoT",
+        "url": "https://embodied-cot.github.io/",
+        "code": "https://github.com/MichalZawalski/embodied-CoT",
+        "coverage": "grounded reasoning labels for task, plan, subtask, movement, gripper position and object boxes"
+      },
+      {
+        "name": "SayPlan",
+        "url": "https://sayplan.github.io/",
+        "coverage": "structured scene graphs and simulated feasibility feedback for planning"
+      }
+    ]
+  }
 }

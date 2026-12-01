@@ -14,44 +14,91 @@ from pathlib import Path
 import cv2
 import numpy as np
 from fineart_action_protocol import (
-    CARRIAGE_LIMIT_MM,
-    PROTOCOL_ID,
     decode_carriage,
+    format_command,
     parse_arm,
     serialize_response,
+)
+from robot_profile import (
+    DEFAULT_PROFILE,
+    DEFAULT_PROFILE_PATH,
+    PROTOCOL_ID,
+    gripper_spec,
+    load_profile,
+    profile_hash,
+    profile_identity,
+    quantize,
 )
 
 ARMS = ("left", "right")
 CAMERAS = ("cam_high", "cam_low", "cam_left_wrist", "cam_right_wrist")
 STATUS = "offline_candidate_not_training_or_controller_ready"
-SYSTEM = (
-    "Protocol: "
-    + PROTOCOL_ID
-    + "\n"
-    + """You control a FineART Trossen stationary dual-arm robot, with 6 revolute
-joints and a symmetric gripper per arm.
-Mode FAST: no reasoning text. Return JSON:
+
+
+def system_prompt(profile=DEFAULT_PROFILE):
+    """Keep the model's robot instructions and codec settings from one profile."""
+
+    def compact(value):
+        return json.dumps(value, separators=(",", ":"))
+
+    return (
+        f"Protocol: {PROTOCOL_ID}\nRobot profile: {profile['profile_id']}\n"
+        "You control the FineART Trossen dual-arm robot: 6 revolute joints and "
+        "a symmetric gripper per arm.\n"
+        + "Frame: "
+        + compact(profile["frame"])
+        + "\n"
+        + "Effectors: "
+        + compact(profile["effectors"])
+        + "\n"
+        + "Action encoding: "
+        + compact(profile["actions"])
+        + "\n"
+        + "State encoding: "
+        + compact(profile["state_encoding"])
+        + "\n"
+        + """Mode FAST: no reasoning text. Return JSON:
 {"progress":text_or_null,"steps":[{"left":[commands],"right":[commands]}]}.
-Frame: official FineART world, z up; right base at origin, left base at
-(0,91.5,0) cm. Reference point is the official ee_gripper_link fingertip
-midpoint.
-move x/y/z uses relative world-axis translation in cm. rotate roll/pitch/yaw
-rotates about world x/y/z in degrees through that reference point; apply
-rotations in written order, then add translations.
-Within a step both arms and their grippers move simultaneously; steps are ordered.
-grip +/-N.NN changes one carriage position in mm: positive opens, negative closes.
-Both symmetric carriages receive the same target; this is not full jaw aperture.
-Carriage state uses a 0.01 mm grid, nominal range [0,44] mm. No clipping.
-Command order: rotate roll/pitch/yaw (signed 1 decimal), move x/y/z (signed
-2 decimals), grip (signed 2 decimals). Omit zero deltas; use ["wait"] only
-when all seven coordinates stay unchanged. Missing coordinates hold.
+move x/y/z: relative world-axis translation in mm. rotate roll/pitch/yaw:
+world x/y/z degrees through the EE reference point. Apply rotations in written
+order, then translations. grip changes the declared gripper coordinate in mm:
+positive opens, negative closes; mirror both carriages, not full jaw aperture.
+Command order: roll/pitch/yaw/x/y/z/grip. Signed decimals follow Action encoding.
+Values must be multiples of the declared quantum. Rounding is ties-to-even.
+Omit zero deltas; ["wait"] is only for an entirely unchanged arm. No clipping.
+Both arms and grippers move simultaneously within each ordered step.
 Return one step per control.step_ticks entry; one tick is 1/control.source_fps s.
-Each relative command starts from the previously decoded target (first: state).
-Current state contains position_cm, quaternion_xyzw, and carriage_mm from
-recorded state and official FK, not independently verified actuator feedback.
-Use current images, task and available past evidence. progress is subtask
-intent, not proof of success. Missing execution history is unknown."""
-)
+Relative commands start from the previous decoded target (first: current state).
+State is position_mm, quaternion_xyzw and carriage_mm from recorded data/FK.
+Encoding precision is not verified hardware accuracy. Use current observations,
+task and available past evidence. progress is intent, not proof of success.
+Missing execution history is unknown."""
+    )
+
+
+def validate_fineart_profile(profile, mapping, fk):
+    if (
+        profile["source_adapter"] != "fineart_trossen"
+        or tuple(profile["effectors"]) != ARMS
+    ):
+        raise ValueError("This source converter requires a FineART robot profile")
+    for arm in ARMS:
+        effector = profile["effectors"][arm]
+        g = effector["gripper"]
+        if (
+            effector["reference_frame"] != mapping["end_effector_links"][arm]
+            or g["coordinate"] != "single_carriage_displacement"
+            or g["state_field"] != "carriage_mm"
+            or not g["mirrored"]
+        ):
+            raise ValueError("Profile disagrees with the FineART source mapping")
+        channel = mapping["order"].index(f"{arm}_gripper_finger")
+        for index in fk.q_targets[channel]:
+            if (
+                g["range_mm"][0] < fk.model.lowerPositionLimit[index] * 1000
+                or g["range_mm"][1] > fk.model.upperPositionLimit[index] * 1000
+            ):
+                raise ValueError("Profile gripper range exceeds the pinned URDF")
 
 
 def sha(path: Path) -> str:
@@ -119,7 +166,9 @@ def rotation_error_deg(matrix: np.ndarray) -> float:
     return float(np.rad2deg(np.arccos(np.clip((np.trace(matrix) - 1) / 2, -1, 1))))
 
 
-def pose_commands(current: np.ndarray, target: np.ndarray) -> list[str]:
+def pose_commands(
+    current: np.ndarray, target: np.ndarray, profile=DEFAULT_PROFILE
+) -> list[str]:
     """Encode R_target R_current^T = Rz(yaw) Ry(pitch) Rx(roll), then translate."""
     relative = target[:3, :3] @ current[:3, :3].T
     pitch = np.arcsin(np.clip(-relative[2, 0], -1, 1))
@@ -129,28 +178,34 @@ def pose_commands(current: np.ndarray, target: np.ndarray) -> list[str]:
         )
     roll = np.arctan2(relative[2, 1], relative[2, 2])
     yaw = np.arctan2(relative[1, 0], relative[0, 0])
-    angles = np.round(np.rad2deg([roll, pitch, yaw]), 1) + 0.0
-    delta_cm = np.round((target[:3, 3] - current[:3, 3]) * 100, 2) + 0.0
+    values = [
+        ("rotate", axis, value)
+        for axis, value in zip(("roll", "pitch", "yaw"), np.rad2deg([roll, pitch, yaw]))
+    ]
+    values += [
+        ("move", axis, value)
+        for axis, value in zip("xyz", (target[:3, 3] - current[:3, 3]) * 1000)
+    ]
     commands = [
-        f"rotate {axis} {value:+.1f}"
-        for axis, value in zip(("roll", "pitch", "yaw"), angles)
-        if value
+        format_command(kind, axis, float(value), profile)
+        for kind, axis, value in values
     ]
-    commands += [
-        f"move {axis} {value:+.2f}" for axis, value in zip("xyz", delta_cm) if value
-    ]
-    return commands or ["wait"]
+    return [command for command in commands if command] or ["wait"]
 
 
 def apply_arm_commands(
-    current: np.ndarray, carriage_mm: float, commands: list[str]
+    current: np.ndarray,
+    carriage_mm: float,
+    commands: list[str],
+    profile=DEFAULT_PROFILE,
+    effector=None,
 ) -> tuple[np.ndarray, float]:
     """Decode pose and carriage together; never ignore a gripper command or clip."""
-    carriage_mm = decode_carriage(carriage_mm, commands)
+    carriage_mm = decode_carriage(carriage_mm, commands, profile, effector)
     result = current.copy()
-    for kind, axis, value in parse_arm(commands):
+    for kind, axis, value in parse_arm(commands, profile, effector):
         if kind == "move":
-            result["xyz".index(axis), 3] += value / 100
+            result["xyz".index(axis), 3] += value / 1000
         elif kind == "rotate":
             result[:3, :3] = (
                 rotation(("roll", "pitch", "yaw").index(axis), value) @ result[:3, :3]
@@ -158,15 +213,20 @@ def apply_arm_commands(
     return result, carriage_mm
 
 
-def apply_commands(current: np.ndarray, commands: list[str]) -> np.ndarray:
+def apply_commands(
+    current: np.ndarray, commands: list[str], profile=DEFAULT_PROFILE
+) -> np.ndarray:
     """Pose-only compatibility helper; reject rather than discard grip commands."""
-    if any(kind == "grip" for kind, _, _ in parse_arm(commands)):
+    if any(kind == "grip" for kind, _, _ in parse_arm(commands, profile)):
         raise ValueError("Use apply_arm_commands for pose + gripper commands")
-    return apply_arm_commands(current, 0.0, commands)[0]
+    return apply_arm_commands(current, 0.0, commands, profile)[0]
 
 
 def encode_segments(
-    poses: dict, knots: list[int], carriage_mm: dict | None = None
+    poses: dict,
+    knots: list[int],
+    carriage_mm: dict | None = None,
+    profile=DEFAULT_PROFILE,
 ) -> dict:
     """Encode chosen knots and measure source-time interpolation error per arm."""
     arrays = {arm: np.asarray(poses[arm], dtype=float) for arm in ARMS}
@@ -191,14 +251,20 @@ def encode_segments(
         else np.asarray(carriage_mm[arm], dtype=float)
         for arm in ARMS
     }
-    for values in carriages.values():
+    for arm, values in carriages.items():
+        lower, upper = gripper_spec(profile, arm)["range_mm"]
         if (
             values.shape != (count,)
             or not np.isfinite(values).all()
-            or np.any((values < 0) | (values > CARRIAGE_LIMIT_MM))
+            or np.any((values < lower) | (values > upper))
         ):
-            raise ValueError("Source carriage must be within [0,44] mm; no clipping")
-    decoded_carriages = {arm: round(float(carriages[arm][0]), 2) for arm in ARMS}
+            raise ValueError(
+                "Source carriage is outside the profile range; no clipping"
+            )
+    grip_encoding = profile["actions"]["grip"]
+    decoded_carriages = {
+        arm: float(quantize(float(carriages[arm][0]), grip_encoding)) for arm in ARMS
+    }
     decoded = {arm: arrays[arm][0].copy() for arm in ARMS}
     errors = {
         arm: {
@@ -219,17 +285,19 @@ def encode_segments(
         step, evidence = {}, {}
         for arm in ARMS:
             current, target = decoded[arm], arrays[arm][end]
-            commands = pose_commands(current, target)
+            commands = pose_commands(current, target, profile)
             carriage_start = decoded_carriages[arm]
-            carriage_delta = round(
-                round(float(carriages[arm][end]), 2) - carriage_start, 2
+            carriage_target = quantize(float(carriages[arm][end]), grip_encoding)
+            grip = format_command(
+                "grip",
+                None,
+                carriage_target - quantize(carriage_start, grip_encoding),
+                profile,
             )
-            if carriage_delta:
-                commands = [c for c in commands if c != "wait"] + [
-                    f"grip {carriage_delta:+.2f}"
-                ]
+            if grip:
+                commands = [c for c in commands if c != "wait"] + [grip]
             endpoint, carriage_end = apply_arm_commands(
-                current, carriage_start, commands
+                current, carriage_start, commands, profile, arm
             )
             vector = cv2.Rodrigues(endpoint[:3, :3] @ current[:3, :3].T)[0].reshape(3)
             for tick in range(1, end - start + 1):
@@ -253,9 +321,11 @@ def encode_segments(
             for key in ("position_mm", "rotation_deg", "carriage_mm"):
                 errors[arm]["endpoint_" + key].append(errors[arm][key][-1])
             evidence[arm] = {
-                "decoded_start_xyz_cm": (current[:3, 3] * 100).tolist(),
-                "source_target_xyz_cm": (target[:3, 3] * 100).tolist(),
-                "unrounded_delta_cm": ((target[:3, 3] - current[:3, 3]) * 100).tolist(),
+                "decoded_start_xyz_mm": (current[:3, 3] * 1000).tolist(),
+                "source_target_xyz_mm": (target[:3, 3] * 1000).tolist(),
+                "unrounded_delta_mm": (
+                    (target[:3, 3] - current[:3, 3]) * 1000
+                ).tolist(),
                 "source_start_carriage_mm": float(carriages[arm][start]),
                 "decoded_start_carriage_mm": carriage_start,
                 "source_target_carriage_mm": float(carriages[arm][end]),
@@ -380,11 +450,14 @@ def verify_source(sample: dict, horizon: int, mapping: dict) -> dict:
 
 
 def convert_sample(
-    sample: dict, fk, mapping: dict, knots: list[int]
+    sample: dict, fk, mapping: dict, knots: list[int], profile=DEFAULT_PROFILE
 ) -> tuple[dict, dict]:
     """Reusable numerical stage; CLI additionally verifies local source files."""
     import pinocchio as pin
 
+    validate_fineart_profile(profile, mapping, fk)
+    if sample["action_target"]["fps"] != profile["timing"]["source_fps"]:
+        raise ValueError("Source fps disagrees with robot profile")
     states = validate_sample(sample, knots)
     poses = {
         arm: [
@@ -402,6 +475,7 @@ def convert_sample(
         poses,
         knots,
         {arm: states[:, index] * 1000 for arm, index in carriage_indices.items()},
+        profile,
     )
     label = sample.get("active_subtask")
     response = {
@@ -409,17 +483,26 @@ def convert_sample(
         "steps": encoded["steps"],
     }
     user = {
+        "action_profile": profile_identity(profile),
         "task": sample["task"],
         "current_images": {
             camera: f"<IMAGE_{i + 1}>" for i, camera in enumerate(CAMERAS)
         },
         "state": {
             arm: {
-                "position_cm": np.round(poses[arm][0][:3, 3] * 100, 3).tolist(),
-                "quaternion_xyzw": np.round(
-                    pin.Quaternion(poses[arm][0][:3, :3]).coeffs(), 6
-                ).tolist(),
-                "carriage_mm": round(float(states[0, index] * 1000), 2),
+                "position_mm": [
+                    float(quantize(float(x), profile["state_encoding"]["position_mm"]))
+                    for x in poses[arm][0][:3, 3] * 1000
+                ],
+                "quaternion_xyzw": [
+                    float(
+                        quantize(float(x), profile["state_encoding"]["quaternion_xyzw"])
+                    )
+                    for x in pin.Quaternion(poses[arm][0][:3, :3]).coeffs()
+                ],
+                "carriage_mm": float(
+                    quantize(float(states[0, index] * 1000), profile["actions"]["grip"])
+                ),
             }
             for arm, index in carriage_indices.items()
         },
@@ -436,7 +519,9 @@ def convert_sample(
     example = {
         "status": STATUS,
         "protocol_id": PROTOCOL_ID,
-        "system": SYSTEM,
+        "action_profile": profile_identity(profile),
+        "robot_profile_sha256": profile_hash(profile),
+        "system": system_prompt(profile),
         "user": user,
         "assistant": response,
         "image_paths": [item["path"] for item in sample["current_images"]],
@@ -444,6 +529,8 @@ def convert_sample(
     audit = {
         "status": STATUS,
         "protocol_id": PROTOCOL_ID,
+        "action_profile": profile_identity(profile),
+        "robot_profile_sha256": profile_hash(profile),
         "sample_id": sample["sample_id"],
         "knots": knots,
         "source": sample["source"],
@@ -506,13 +593,15 @@ def main() -> None:
         type=Path,
         help="New output directory; existing output is never overwritten",
     )
+    parser.add_argument("--robot-profile", type=Path, default=DEFAULT_PROFILE_PATH)
     args = parser.parse_args()
+    profile = load_profile(args.robot_profile)
     sample = json.loads(args.sample.read_text())
     validate_sample(sample, args.knots)
     fk, mapping = load_fk(args.assets, args.geometry_lock)
     verification = verify_source(sample, args.knots[-1], mapping)
-    example, audit = convert_sample(sample, fk, mapping, args.knots)
-    assistant = serialize_response(example["assistant"])
+    example, audit = convert_sample(sample, fk, mapping, args.knots, profile)
+    assistant = serialize_response(example["assistant"], profile)
     audit["provenance"] = {
         "converter_sha256": sha(Path(__file__)),
         "sample_sha256": sha(args.sample),
@@ -532,8 +621,8 @@ def main() -> None:
                 "sample": sample["sample_id"],
                 "out": str(args.out),
                 "steps": len(args.knots),
-                "right_delta_cm": audit["derivation"][0]["arms"]["right"][
-                    "unrounded_delta_cm"
+                "right_delta_mm": audit["derivation"][0]["arms"]["right"][
+                    "unrounded_delta_mm"
                 ],
             },
             ensure_ascii=False,

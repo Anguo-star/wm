@@ -17,17 +17,21 @@ from convert_fineart_actions import (
     validate_sample,
     verify_source,
 )
-from fineart_action_protocol import (
+from fineart_action_protocol import parse_arm, parse_response, validate_context
+from robot_profile import (
+    DEFAULT_PROFILE,
+    DEFAULT_PROFILE_PATH,
     PROTOCOL_ID,
-    parse_arm,
-    parse_response,
-    validate_context,
+    load_profile,
+    profile_hash,
+    profile_identity,
+    quantize,
 )
 
 
 def pose_from_input(state):
     quaternion = np.asarray(state["quaternion_xyzw"], dtype=float)
-    position = np.asarray(state["position_cm"], dtype=float)
+    position = np.asarray(state["position_mm"], dtype=float)
     if (
         quaternion.shape != (4,)
         or position.shape != (3,)
@@ -46,14 +50,34 @@ def pose_from_input(state):
         [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
         [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
     ]
-    pose[:3, 3] = position / 100
+    pose[:3, 3] = position / 1000
     return pose
 
 
-def check_row(record, sample, knots, fk, mapping):
+def rounding_limits(profile):
+    """Endpoint budgets include action rounding and the visible input precision."""
+    actions, state = profile["actions"], profile["state_encoding"]
+    p = float(state["position_mm"]["quantum"])
+    q = float(state["quaternion_xyzw"]["quantum"])
+    input_limits = {
+        "position_mm": np.sqrt(3) * p / 2 + 1e-9,
+        "rotation_deg": float(np.rad2deg(2 * np.arcsin(min(1.0, 2 * q)))) + 1e-9,
+    }
+    endpoints = {
+        "position_mm": np.sqrt(3) * float(actions["move"]["quantum"]) / 2
+        + input_limits["position_mm"],
+        "rotation_deg": 1.5 * float(actions["rotate"]["quantum"])
+        + input_limits["rotation_deg"],
+        "carriage_mm": float(actions["grip"]["quantum"]) / 2 + 1e-9,
+    }
+    return input_limits, endpoints
+
+
+def check_row(record, sample, knots, fk, mapping, profile=DEFAULT_PROFILE):
+    input_limits, _ = rounding_limits(profile)
     user = json.loads(record["messages"][1]["content"].split("\n", 4)[4])
-    response = parse_response(record["messages"][-1]["content"])
-    validate_context(response, user)
+    response = parse_response(record["messages"][-1]["content"], profile)
+    validate_context(response, user, profile)
     states = validate_sample(sample, knots)
     verify_source(sample, knots[-1], mapping)
     if (
@@ -77,15 +101,22 @@ def check_row(record, sample, knots, fk, mapping):
             fk.q_from_state(states[0]), mapping["end_effector_links"][arm]
         ).copy()
         if (
-            np.linalg.norm(current[:3, 3] - source_pose[:3, 3]) * 1000 > 0.009
-            or rotation_error_deg(current[:3, :3] @ source_pose[:3, :3].T) > 0.0002
-            or carriage != round(float(states[0, index] * 1000), 2)
+            np.linalg.norm(current[:3, 3] - source_pose[:3, 3]) * 1000
+            > input_limits["position_mm"]
+            or rotation_error_deg(current[:3, :3] @ source_pose[:3, :3].T)
+            > input_limits["rotation_deg"]
+            or carriage
+            != float(
+                quantize(float(states[0, index] * 1000), profile["actions"]["grip"])
+            )
         ):
             raise ValueError("Current state differs from source beyond input precision")
         start = 0
         for step, end in zip(response["steps"], knots):
-            target, target_carriage = apply_arm_commands(current, carriage, step[arm])
-            for kind, _, value in parse_arm(step[arm]):
+            target, target_carriage = apply_arm_commands(
+                current, carriage, step[arm], profile, arm
+            )
+            for kind, _, value in parse_arm(step[arm], profile, arm):
                 if kind == "grip":
                     signs["opening" if value > 0 else "closing"] += 1
             vector = cv2.Rodrigues(target[:3, :3] @ current[:3, :3].T)[0].reshape(3)
@@ -134,7 +165,9 @@ def main():
         / "configs/nanoastra_baseline/fineart_geometry.lock.json",
     )
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--robot-profile", type=Path, default=DEFAULT_PROFILE_PATH)
     args = parser.parse_args()
+    profile = load_profile(args.robot_profile)
     fk, mapping = load_fk(args.assets, args.geometry_lock)
     samples = {
         s["sample_id"]: s
@@ -142,6 +175,8 @@ def main():
     }
     report = {
         "protocol_id": PROTOCOL_ID,
+        "action_profile": profile_identity(profile),
+        "robot_profile_sha256": profile_hash(profile),
         "source_manifest_sha256": sha(args.manifest),
         "checker_sha256": sha(Path(__file__)),
         "exports": [],
@@ -150,9 +185,11 @@ def main():
             "not IK or hardware replay"
         ),
     }
-    rounding = {"position_mm": 0.10, "rotation_deg": 0.151, "carriage_mm": 0.00500001}
+    _, rounding = rounding_limits(profile)
     for directory in args.exports:
         summary = json.loads((directory / "summary.json").read_text())
+        if summary["robot_profile_sha256"] != profile_hash(profile):
+            raise ValueError("Export profile differs from checker profile")
         limits = summary["review_limits_not_robot_safety_limits"]
         audits = {
             a["export_line"]: a
@@ -175,6 +212,7 @@ def main():
                     audit["knots"],
                     fk,
                     mapping,
+                    profile,
                 )
                 for key in limits:
                     if (

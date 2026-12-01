@@ -14,17 +14,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/data"))
 from export_fineart_fast_jsonl import export_batch, swift_record
 from fineart_action_protocol import (
     decode_carriage,
+    format_command,
     parse_arm,
+    parse_command,
     parse_response,
     serialize_response,
     validate_context,
 )
+from robot_profile import DEFAULT_PROFILE, profile_identity, validate_profile
 
 
 def response():
     return {
         "progress": "放置积木\n保持观察",
-        "steps": [{"left": ["wait"], "right": ["rotate yaw -1.7", "move x -2.94"]}],
+        "steps": [{"left": ["wait"], "right": ["rotate yaw -1.7", "move x -29.4"]}],
     }
 
 
@@ -34,6 +37,7 @@ def example():
         "assistant": response(),
         "image_paths": ["a.jpg"] * 4,
         "user": {
+            "action_profile": profile_identity(),
             "task": "task",
             "current_images": dict.fromkeys(["high", "low", "left", "right"]),
             "state": {arm: {"carriage_mm": 0.0} for arm in ("left", "right")},
@@ -44,6 +48,50 @@ def example():
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_non_decimal_grid_and_new_effector_profile(self):
+        profile = deepcopy(DEFAULT_PROFILE)
+        profile["profile_id"] = "test_single_arm_v1"
+        profile["encoding_profile_id"] = "quarter_mm_v1"
+        profile["actions"]["move"] = {"unit": "mm", "quantum": "0.25", "decimals": 2}
+        profile["effectors"] = {"tool": profile["effectors"]["right"]}
+        validate_profile(profile)
+        self.assertEqual(parse_command("move x +0.50", profile), ("move", "x", 0.5))
+        with self.assertRaises(ValueError):
+            parse_command("move x +0.30", profile)
+        self.assertEqual(format_command("move", "x", 0.375, profile), "move x +0.50")
+        self.assertEqual(format_command("move", "x", -0.375, profile), "move x -0.50")
+        value = {"progress": None, "steps": [{"tool": ["move x +0.50"]}]}
+        self.assertEqual(
+            parse_response(serialize_response(value, profile), profile), value
+        )
+        profile["effectors"]["tool"]["commands"] = ["move", "wait"]
+        with self.assertRaises(ValueError):
+            serialize_response(
+                {"progress": None, "steps": [{"tool": ["grip +1.00"]}]}, profile
+            )
+
+    def test_profile_limits_and_version_are_not_global_constants(self):
+        profile = deepcopy(DEFAULT_PROFILE)
+        profile["profile_id"] = "wide_gripper_v1"
+        profile["effectors"]["right"]["gripper"]["range_mm"] = [0, 80]
+        validate_profile(profile)
+        self.assertEqual(decode_carriage(44, ["grip +1.00"], profile, "right"), 45)
+        with self.assertRaises(ValueError):
+            decode_carriage(44, ["grip +1.00"])
+        ex = example()
+        ex["user"]["action_profile"]["protocol_id"] = "fineart_ee_gripper_v2_candidate"
+        with self.assertRaises(ValueError):
+            validate_context(ex["assistant"], ex["user"])
+        profile["actions"]["move"]["unit"] = "cm"
+        with self.assertRaises(ValueError):
+            validate_profile(profile)
+
+    def test_half_even_and_no_signed_zero(self):
+        self.assertIsNone(format_command("move", "x", 0.05))
+        self.assertIsNone(format_command("move", "x", -0.05))
+        self.assertEqual(format_command("move", "x", 0.15), "move x +0.2")
+        self.assertEqual(format_command("move", "x", -0.15), "move x -0.2")
+
     def test_unicode_and_embedded_newline_roundtrip_to_one_jsonl_line(self):
         text = serialize_response(response())
         self.assertNotIn("\n", text)
@@ -67,22 +115,21 @@ class ProtocolTests(unittest.TestCase):
 
     def test_reject_noncanonical_commands_and_ambiguous_order(self):
         for commands in [
-            ["move x +1.0"],
+            ["move x +1.00"],
             ["rotate yaw +1.00"],
             ["move x +01.00"],
             ["move x -0.00"],
             ["move x +0.00"],
             ["move x 1.00"],
             ["move x +1e2"],
-            ["move x +1.00", "move x +2.00"],
-            ["move x +1.00", "rotate yaw +1.0"],
-            ["wait", "move x +1.00"],
+            ["move x +1.0", "move x +2.0"],
+            ["move x +1.0", "rotate yaw +1.0"],
+            ["wait", "move x +1.0"],
             ["gripper close"],
             ["grip +0.00"],
             ["grip +1.0"],
-            ["grip +44.01"],
             ["grip +1.00", "grip -1.00"],
-            ["grip +1.00", "move x +1.00"],
+            ["grip +1.00", "move x +1.0"],
             ["wait", "grip +1.00"],
             ["grip +١.٠٠"],
             [],
@@ -138,6 +185,7 @@ class ProtocolTests(unittest.TestCase):
         rows = [
             {
                 "sample_id": str(i),
+                "action_profile": profile_identity(),
                 "task": "task",
                 "episode_index": 1,
                 "frame_index": i,

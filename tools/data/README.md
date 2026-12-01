@@ -60,6 +60,89 @@ python wm_data.py plan --config datasets.lock.json --all-datasets --out wm_audit
 
 `all` 选择全部指定范围，`fixed` 选择配置列出的文件，`filtered` 选择全部匹配完整文件，`budget` 在上限内确定性选择完整分片，`inventory` 只登记完整范围。预算含必要标注，不是实际容量。归档选择只是下载粒度；训练时仍要按成员、split、时间段和任务过滤。
 
+## FineART 数据处理管线
+
+当前范围是已下载 FineART 的 100 个试制窗口。数据准备与动作处理分开；现有 FAST 动作标签与导出由脚本确定性处理，不调用大模型。唯一方案 HTML 保留主图和真实示例，本节记录可执行管线。
+
+**仅动作协议与编码档位已固定，整体数据协议尚未定版，批量生产关闭。** 系统上下文、环境事实与证据、真实尝试历史、动作条件下的未来状态预测及字段核验属于造数前的核心设计，见[统一方案中的结构化协议草案](../../reports/nanoastra_fineart_semantic_world_model_roadmap.html#structured-contract)。现有 system 文本和手工 SLOW 示例仍是动作通路样例，不是这套完整协议的实现。
+
+模型可见输入必须在当前时刻可获得；真实未来观测只进入离线监督/核验或之后的真实轮次。动作目标、实际测量结果与任务成功分开。字段必须声明类型、单位/坐标系、时间锚点、证据来源及未知值；没有可观测证据的项不计入结果验证。数值编码通过不等于接触、抓取或任务成功。后续丰富语义字段可能需要感知或标注模块，不属于现有确定性 FAST 导出的已验证范围。
+
+```text
+本地 Parquet + meta + 四路视频
+  → 选样、抽帧、时间对齐 → manifest.jsonl + sample.json + 当前/未来图片
+  → 来源核验 → FK 与夹爪转换 → 分段、量化、还原误差筛查
+  → candidates.jsonl（合格） / rejected.jsonl（失败） + audit.jsonl
+  → 从最终 JSONL 回读数值 → Swift 图文模板检查
+  → pipeline_complete.json（所有检查成功后才生成）
+```
+
+| 组成部分 | 入口 | 输入 → 输出 / 职责 |
+| --- | --- | --- |
+| 本地数据检查 | `inspect_lerobot_local.py` | 检查本地文件、episode、通道及时间信息；只读，不下载 |
+| 试制样本准备 | `build_fineart_pilot.py` | 固定任务和随机种子，10 任务 × 2 episodes × 5 个时刻；生成清单、状态、原始动作和图片 |
+| 官方几何依据 | `configs/nanoastra_baseline/fineart_geometry.lock.json` | 固定 URDF、通道映射和官方 FK 的哈希；`check_fineart_geometry.py` 用于几何核对 |
+| 机器人与编码配置 | `configs/robots/fineart_trossen_v1.json`、`robot_profile.py` | 声明版本、单位、步长、小数位、执行器、夹爪含义及范围；加载并校验配置 |
+| 动作转换 | `convert_fineart_actions.py` | 原始关节目标 → 双臂末端平移、旋转和夹爪增量；计算逐段来源与重建误差 |
+| 编码与解析 | `fineart_action_protocol.py` | 共用格式化、严格解析、量化网格、执行器能力和夹爪状态校验 |
+| 批量导出 | `export_fineart_fast_jsonl.py` | 遍历准备好的清单，核验、转换、筛选、记录原因；每行输出一条 `messages + images` |
+| 文件回读 | `check_fineart_action_roundtrip.py` | 从最终 JSONL 的可见输入解码动作，与原始 Parquet / FK 对照；包含输入舍入误差 |
+| 训练格式检查 | `check_fineart_fast_jsonl.py` | 检查四图片、空 think、监督遮罩、长度及训练/推理前缀；不加载权重 |
+| 自动化编排 | `run_fineart_fast_pipeline.sh` | 串联导出 → 回读 → Swift；任一步失败立即停止，成功后才写完成标记 |
+
+### 已固定的规则与编码档位
+
+协议 `ee_delta_mm_deg_v3`；机器人配置 `fineart_trossen_v1`；编码档位 `fineart_standard_v1`。协议/配置含义变化时创建新版本，不原地修改旧版本的数值含义。
+
+| 内容 | 单位 | 量化步长 | 小数位 |
+| --- | --- | --- | --- |
+| `move` | mm | 0.1 | 1 |
+| `rotate` | deg | 0.1 | 1 |
+| `grip` | mm | 0.01 | 2 |
+| 输入 `position_mm` | mm | 0.01 | 2 |
+| 输入四元数 `quaternion_xyzw` | 无量纲 | 0.000001 | 6 |
+
+动作字符串固定小数位；输入状态是 JSON 数值，尾部零不影响含义。采用十进制“最近值、正中取偶数”舍入，零增量省略，不产生负零。量化步长独立于小数位：0.25 mm 档位允许 0.50，不允许 0.30。步长检查使用精确分数，不靠浮点余数。
+
+FineART 的滑块原值在第 6、13 通道（从 0 计数），单位 m；先转 mm 并量化目标，再减去前段已解码目标。正增量打开、负增量闭合，对称双滑块使用同一个坐标；不是总开口宽度。原始 FK 仍使用 m/rad，边界处转换为 mm/deg。
+
+世界坐标系固定为官方 world；旋转按 roll → pitch → yaw 作用，再加平移。双臂与夹爪在同一段同时变化，段间顺序执行；每段相对量从前段已解码目标计算，避免舍入漂移。`control.source_fps` 与 `step_ticks` 指定源时钟安排，输出段数必须匹配。
+
+### 自动处理与失败规则
+
+1. **来源核验**：检查 14 维向量、有限值、连续动作索引、时间戳、通道顺序、来源版本、原始 Parquet 选中行、当前图片哈希及四视角顺序。重复 episode/frame 不重复导出。
+2. **输入隔离**：模型只接收当前四图、当前状态、任务及可用历史。子任务只取当前时间之前最近的一条；未来图片留在证据中，不进入输入，也不编造重试记录。
+3. **数值转换**：按官方 FK 转末端坐标；平移使用目标位置减已解码起点，旋转使用相对旋转矩阵，夹爪使用滑块相对增量。奇异姿态、越界或配置不一致明确失败，不裁剪数值。
+4. **压缩筛查**：`--knots 1 2 3 4 5 6` 保留全部 6 个目标；`--knots 2 4 6` 为三段压缩。逐个源目标比较平移、旋转和夹爪轨迹，不能只检查终点。当前为固定窗口/固定分段，尚未自动识别语义事件边界。
+5. **格式校验**：拒绝重复 JSON 键、未知字段/命令、非有限数、错误小数位、非网格值、重复/乱序轴，以及 wait 与动作混用。新旧协议及机器人/编码档位标识不匹配就拒绝。
+6. **结果分流**：源数据或转换失败进入 `rejected.jsonl`；误差超过显式阈值也进入拒绝记录。合格数据写 `candidates.jsonl`，数值推导和来源写 `audit.jsonl`，统计和哈希写 `summary.json`。
+7. **整批验证**：重新打开最终 JSONL 做数值还原与 Swift 检查。脚本异常返回非零，未完成导出保留 `.partial`；任何后续检查失败都不生成 `pipeline_complete.json`。目录必须新建，不覆盖旧结果。
+
+源时间戳与标称 30 Hz 不一致的窗口会隔离，不自动改时间。源时钟安排不等于实测控制器时延。数据重建误差阈值由运行参数设置，与已固定的编码步长分开。真实最小可靠位移、死区、重复定位精度、硬件控制频率保持未知，不能由编码档位推断。
+
+### 一条命令运行已准备样本
+
+从仓库根目录执行。`WM_GEOMETRY_PYTHON`、`WM_SWIFT_PYTHON` 可覆盖解释器；`WM_ROBOT_PROFILE` 可指定同协议的配置。入口不下载数据/权重，不启动训练或 SLOW 标注。
+
+```bash
+export WM_RUNTIME=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime
+bash tools/data/run_fineart_fast_pipeline.sh \
+  "$WM_RUNTIME/data/processed/fineart_pilot100_v1/manifest.jsonl" \
+  "$WM_RUNTIME/assets/fineart_geometry_20261130" \
+  /opt/huawei/explorer-env/dataset/ag_models_nlp/Qwen3.5-0.8B \
+  "$WM_RUNTIME/data/processed/fineart_fast_review_v3" \
+  --knots 1 2 3 4 5 6 --limit 100 \
+  --max-position-mm 3 --max-rotation-deg 1 --max-carriage-mm 0.1
+```
+
+上面的 3 mm / 1° / 0.1 mm 是本轮数据筛查阈值，不是硬件能力参数。`--limit 0` 遍历整个已准备清单；当前选样器固定生成 100 条试制样本，全量采样策略和 episode 级训练/验证划分需要另行确定。
+
+### 扩展其他机器
+
+新增版本化机器人配置，声明执行器名称、编码档位、支持的命令及夹爪坐标含义；新增对应数据/运动学适配器，将其数据转成相同物理量。复用配置加载、命令编码/解析及 JSONL 结构；重新验证来源、数值还原和模板。当前 FineART 转换器会检查自身数据布局、末端参考点、滑块语义及 URDF 范围，不能直接拿它解析另一种机器人数据。
+
+同协议已测试单执行器名称、0.25 mm 档位及不同夹爪范围。吸盘开关、力控等新命令需要显式扩展协议和适配器。SLOW 复用相同动作协议；结构化 think 中的预测必须关联候选动作、时间范围及可验证状态变化。字段方案仍待定义，不改变 FAST 的动作数值定义。
+
 ## FineART 末端动作转换
 
 [`convert_fineart_actions.py`](convert_fineart_actions.py) 是数据构造流程中的一个处理步骤：复用 `build_fineart_pilot.py` 输出的单条 `sample.json`（包括已抽好的当前图片），将关节目标转换成末端动作候选。它不负责下载、抽帧、语义分段选点或大模型打标。
@@ -83,7 +166,7 @@ WM_RUNTIME=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime
 
 CLI 校验原始 Parquet、通道顺序、来源版本、当前图片哈希和时间，并过滤未来子任务。`convert_sample` 是可复用数值入口；`pose_commands` / `apply_arm_commands` 负责编码和解析，`encode_segments` 负责分段与末端、夹爪误差计算；旧 `apply_commands` 仅接受末端命令，遇到 grip 会报错。
 
-单位固定为平移 cm、旋转 deg；旋转在 world 轴上依次作用，后续段以已解码的前段目标为起点。支持 move / rotate / grip / wait。`grip +1.23` 表示单侧滑块相对打开 1.23 mm，负值闭合，两侧对称滑块取相同目标；夹爪输入与目标保留 0.01 mm，后续增量从已解码目标计算。使用原始米制数据，不做 0–1 归一化；源值或还原值超出 URDF 名义 0–44 mm 范围就报错，不裁剪；XYZ 欧拉角奇异点会明确报错。误差按线性平移和姿态插值估算，不代表 IK、控制器路径、接触或任务成功已验证。SLOW 的 think 标注由后续语义标注步骤负责，本脚本不生成推理标签。
+协议 v3 固定长度为 mm、角度为 deg；旋转在 world 轴上依次作用，后续段以已解码的前段目标为起点。支持 move / rotate / grip / wait。`grip +1.23` 表示单侧滑块相对打开 1.23 mm，负值闭合，两侧对称滑块取相同目标；夹爪输入与目标保留 0.01 mm，后续增量从已解码目标计算。使用原始米制数据，不做 0–1 归一化；源值或还原值超出 URDF 名义 0–44 mm 范围就报错，不裁剪；XYZ 欧拉角奇异点会明确报错。误差按线性平移和姿态插值估算，不代表 IK、控制器路径、接触或任务成功已验证。SLOW 的 think 标注由后续语义标注步骤负责，本脚本不生成推理标签。
 
 ### 批量导出 FAST JSONL
 
@@ -101,7 +184,7 @@ WM_RUNTIME=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime
 
 上例保留全部 6 个目标，先作为准确性基线；压缩比较可显式改为 `--knots 2 4 6`。`control.step_ticks` 和 `source_fps` 在输入中固定每段的源时钟节拍，输出段数须一致。上述阈值仅为本轮离线筛查参数，不是机器人安全或任务成功标准。输出同时含逐条 `audit.jsonl`、拒绝原因 `rejected.jsonl` 和汇总 `summary.json`。输出目录必须新建；异常中断会保留 `.partial` 文件，不能当作完成数据使用。`--limit 0` 处理整个准备好的清单；仍不自动划分训练/验证集。
 
-[`fineart_action_protocol.py`](fineart_action_protocol.py) 是统一协议入口，版本 `fineart_ee_gripper_v2_candidate`。导出调用 `serialize_response`，读取和推理侧可调用 `parse_response`；拒绝重复 JSON 键、额外字段、非有限数、错误精度、乱序/重复轴、混用 wait 和未知命令。编码后的命令也由同一解析器进行数值还原。`decode_carriage` 还原相对夹爪位移，`validate_context` 检查输入状态、目标范围和段数。夹爪筛查指标现在是“已编码开合轨迹的重建误差”，不再是“保持不动的误差”。
+[`fineart_action_protocol.py`](fineart_action_protocol.py) 是统一协议入口，版本 `ee_delta_mm_deg_v3`。导出调用 `serialize_response`，读取和推理侧可调用 `parse_response`；拒绝重复 JSON 键、额外字段、非有限数、错误精度、乱序/重复轴、混用 wait 和未知命令。编码后的命令也由同一解析器进行数值还原。`decode_carriage` 还原相对夹爪位移，`validate_context` 检查输入状态、目标范围和段数。夹爪筛查指标现在是“已编码开合轨迹的重建误差”，不再是“保持不动的误差”。
 
 从已写出的 JSONL 回读，重新对照原始 Parquet / 官方 FK 检查每个目标，包括夹爪的米↔毫米转换和对称映射：
 
@@ -124,7 +207,7 @@ WM_RUNTIME=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime
 
 JSONL 的 assistant content 只存 JSON；空 think 由 Swift 模板生成。检查涵盖四图片 token、4096 长度限制、监督遮罩和训练/推理前缀。0.8B processor 检查不能代替实际 9B processor 和推理时延检查；数据格式一致也不保证训练后的模型永远生成合规内容。
 
-本轮跨 10 任务、20 episodes 的 100 窗口结果见 [JSONL 验证记录](../../reports/experiments/fineart_fast_jsonl_validation.json)：完整 6 目标版本导出 95 行，三段压缩版本导出 83 行，全部通过文件回读数值校验和 Swift 编码；5 个窗口实际约 90 Hz，与元数据 30 Hz 不一致，仍被隔离。完整目标版本最大还原误差为位置 0.0895 mm、姿态 0.0814°、滑块 0.005 mm。真实单行示例见 [example.jsonl](../../configs/fineart_fast_v2/example.jsonl)。SLOW 后续单独构造，不承担补齐 FAST 动作字段的职责。
+本轮跨 10 任务、20 episodes 的 100 窗口结果见 [JSONL 验证记录](../../reports/experiments/fineart_fast_jsonl_validation.json)：完整 6 目标版本导出 95 行，三段压缩版本导出 83 行，全部通过文件回读数值校验和 Swift 编码；5 个窗口实际约 90 Hz，与元数据 30 Hz 不一致，仍被隔离。完整目标版本最大还原误差为位置 0.0895 mm、姿态 0.0814°、滑块 0.005 mm。真实单行示例见 [example.jsonl](../../configs/fineart_fast_v3/example.jsonl)。SLOW 后续单独构造，不承担补齐 FAST 动作字段的职责。
 
 ## 自有清单和本地统计
 

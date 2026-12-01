@@ -31,8 +31,24 @@ html{scroll-padding-top:24px}
 <section id="design"><span class="section-no">02 / FAST &amp; SLOW</span><h2>同一模型，两种思考方式</h2>
 <div class="route-grid"><div class="card"><h3>FAST · 快思考</h3><div class="flow">当前观测 + 状态 + 任务 + 历史 → 动作</div><p><code>think</code> 为空，直接输出简短进度和可解析动作。以真实示教的动作监督为起点，优先做好低时延执行。</p></div><div class="card slow"><h3>SLOW · 慢思考</h3><div class="flow">同样的输入 → 预测动作后果 → 选择动作</div><p>在语言空间推演候选动作可能带来的变化，再输出相同动作协议。一次推演中没有新观测；预测必须与执行后的事实区分。</p></div></div>
 <div class="loop">执行选定动作 → 获取新画面、状态与实际结果 → 更新真实历史 → 下一次 FAST / SLOW 决策</div>
-<p id="nanoastra-baseline">以 <a href="https://github.com/Hugo-AGI/nanoAstra">nanoAstra</a> 的机器人说明、<code>progress + steps</code>、末端动作原语与语义分段作为主要借鉴和复现基线；在此基础上加入我们的慢思考与真实尝试历史。它值得复现，但不能据此认定是所有场景下“最新最有效”的方案。</p>
-<p class="note">当前先做 FAST SFT；数据底座同时保留动作后的真实观测，方便复用到 SLOW。先少量试制和验证，不提前批量生成长思考或冻结最终协议。CPT 是否需要，后续按实际结果决定。</p></section>
+<p id="nanoastra-baseline">以 <a href="https://github.com/Hugo-AGI/nanoAstra">nanoAstra</a> 的机器人说明、<code>progress + steps</code>、末端动作原语与语义分段作为主要借鉴和复现基线；在此基础上扩展结构化慢思考、证据与结果核验，并规范真实尝试历史。它值得复现，但不能据此认定是所有场景下“最新最有效”的方案。</p>
+<p class="note">训练方向先做 FAST SFT；数据底座保留动作后的真实观测，方便复用到 SLOW。仅动作协议与 FineART 编码档位已固定；整体结构化协议仍为草案，明确后再批量生产。CPT 是否需要，后续按实际结果决定。</p>
+<div id="structured-contract" class="card"><h3>核心设计 · 可验证的结构化状态与动作协议</h3>
+<p>同一套字段贯穿输入、FAST / SLOW、执行反馈与后续 RL。在语言空间表示动作可能造成的状态变化，不要求生成未来画面；目标是在明确的任务与传感器范围内表达充分，并显式保留未知。</p>
+<div class="table-wrap"><table><thead><tr><th>层次</th><th>必须表达的内容</th><th>所在位置</th></tr></thead><tbody>
+<tr><td>系统约束</td><td>版本、机器人自由度与能力、支持动作、坐标系、单位、时序、已知边界与缺失参数；由配置生成固定模板。</td><td>system：稳定规则</td></tr>
+<tr><td>当前状态与证据</td><td>任务目标、对象 ID、观测到的状态/关系、机器人测量、来源与时间；观测、推断、未知分开。</td><td>user：当前可获得信息</td></tr>
+<tr><td>真实历史</td><td>尝试 ID、建议动作、实际执行部分、后续观测与结果；失败原因只记录有依据的部分。</td><td>user：截至当前的真实记录</td></tr>
+<tr><td>未来状态预测</td><td>关联候选动作与预测时间范围，写明前提、预期状态变化、不确定项和待检查条件；使用任务相关字段与稀疏变化。</td><td>SLOW think：结构化预测摘要</td></tr>
+<tr><td>可执行动作</td><td>共用动作协议与编码档位；FAST 空 think，SLOW 推演后输出同一种动作。</td><td>assistant：动作输出</td></tr>
+<tr><td>结果核验</td><td>实际结果、独立证据、验证方法/版本、阈值、可验证字段掩码；区分格式、几何、语义结果与任务成功。</td><td>离线监督 / 执行后反馈</td></tr>
+</tbody></table></div>
+<p><strong>字段约定先于批量造数：</strong>每项定义类型、语义、单位/坐标系、时间锚点、证据引用及 unknown 的含义。核心字段保持小而稳定，机器人配置和任务谓词可扩展；不为追求“全场景完备”堆叠无关描述。</p>
+<p><strong>验证不等于自评：</strong>关节/FK 可核验机器人几何量，不能单凭夹爪闭合认定抓住物体。物体关系与任务结果需要后续观测、可靠测量或人工核验；不可观测项不评分。未来证据不能泄漏进当前输入，示教只提供实际执行动作的结果。</p>
+<p class="note">这是整体方案的重要设计，目前是草案，尚未实现完整 schema / verifier。接下来需明确字段与谓词、预测时间和动作关联、证据等级、验证掩码与奖励口径，并用真实样本检查因果边界与长度。开源应同时提供协议、适配器、验证器和真实示例。</p>
+<details><summary>已有工作与我们的扩展范围</summary>
+<p><a href="https://github.com/Hugo-AGI/nanoAstra/blob/5a99fb76664c51df95843fda4fa6cbd69e7edc12/nanoastra/prompt.py">nanoAstra prompt.py</a> 已有机器人、工作区、图像、状态、历史执行结果模板及 progress + steps，不只结构化 action；该接口未定义动作条件下的未来状态及逐字段验证协议。</p>
+<p><a href="https://embodied-cot.github.io/">ECoT</a> 提供任务、计划、子任务、运动、夹爪位置和对象框的具身推理监督，并开放<a href="https://github.com/MichalZawalski/embodied-CoT">代码</a>；<a href="https://sayplan.github.io/">SayPlan</a> 使用结构化场景图及模拟反馈检查计划可行性。借鉴这些已有部分，扩展到共享证据、预测、反馈与监督的统一协议；不据此宣称首创或通用最优。</p></details></div></section>
 <section id="datasets"><span class="section-no">03 / DATA SOURCES</span><h2>数据清单</h2><p>FineART 是我们的起点；其余是 nanoAstra 使用的原始数据来源。先用已有数据，无需等齐所有来源。</p>
 <div class="toolbar"><label for="wm-source-search">筛选</label><input id="wm-source-search" type="search" placeholder="数据名或用途"><span id="wm-source-count" aria-live="polite">6 / 6 项</span></div>
 <div class="table-wrap"><table id="wm-source-table"><thead><tr><th>数据</th><th>用途</th><th>官方入口</th><th>nanoAstra 论文用量</th></tr></thead><tbody>
@@ -51,6 +67,10 @@ html{scroll-padding-top:24px}
 <tr><td>慢思考与反事实</td><td>单条示教只能提供已执行动作的事实结果。其他候选动作的结果需要同一初始状态下的真实/仿真尝试；没有验证时只能标为预测。</td></tr>
 <tr><td>多次尝试历史</td><td>记录建议动作、实际执行部分、新观测和可证实的结果。保留近期尝试与更早摘要；缺少反馈时显式留空，不把示教尾帧伪造成失败重试。</td></tr>
 </tbody></table></div>
+<details id="fast-pipeline"><summary>固定协议与自动化处理管线</summary>
+<p>协议 <code>ee_delta_mm_deg_v3</code>；配置 <a href="../configs/robots/fineart_trossen_v1.json"><code>fineart_trossen_v1</code></a>。长度统一 mm，角度 deg；move / rotate / grip 编码步长为 0.1 mm / 0.1° / 0.01 mm，小数位为 1 / 1 / 2。机械最小可靠位移与死区仍为未验证项。</p>
+<div class="flow">本地数据与四视角 → 选样/对齐 → 来源核验 → FK/夹爪转换 → 分段量化与筛查 → JSONL → 数值回读 → Swift 检查</div>
+<p>现有 FAST 动作转换与导出全程确定性处理，无需大模型；新增语义字段仍需另行设计。未来图片不进入输入；格式、时间或误差不合格的样本单独记录。自动入口遇到阶段失败立即停止，全部检查成功才写完成标记。<a href="../tools/data/README.md#fineart-数据处理管线">全部模块、规则及运行命令</a> · <a href="../tools/data/run_fineart_fast_pipeline.sh">自动化入口</a>。</p></details>
 <p id="fineart-official-geometry" class="key"><strong>FineART 的关键适配：</strong>每侧 6 个旋转关节 + 1 个夹爪开度；<code>*_gripper</code> 实为腕部旋转，<code>*_gripper_finger</code> 才是夹爪滑块位移。采用 <a href="https://huggingface.co/datasets/lerobot/FineART/discussions/3">官方 URDF、映射与相机参数</a>，不能直接套用 RoboTwin 的末端偏移或夹爪归一化。</p>
 <p id="geometry-result" class="note">已选 100 个候选窗口，已有 1 条关节增量样例。本次官方 FK 与独立计算在 31 个真实状态、64 个随机配置上核对一致；四视角投影大体对应夹爪位置，但名义相机标定不足以确认精确接触。语义动作回放尚未验证，未发布正式训练集。</p>
 <p class="note">已用 100 个窗口验证 FAST JSONL：末端与夹爪均已编码；完整 6 目标版本导出 95 条，三段压缩版本导出 83 条，全部通过文件回读数值校验与本地 Swift 编码。5 个实际约 90 Hz 的窗口因与 30 Hz 元数据不一致而隔离。详见 <a href="experiments/fineart_fast_jsonl_validation.json">验证记录</a> 与 <a href="../tools/data/README.md#批量导出-fast-jsonl">批量入口</a>。</p></section>
@@ -62,16 +82,16 @@ html{scroll-padding-top:24px}
 <div class="table-wrap"><table id="sample-processing-table"><thead><tr><th>原始内容 · 本条实际数据</th><th>我们做了什么</th><th>进入哪里</th></tr></thead><tbody>
 <tr><td>四路 RGB 视频</td><td>从 30 fps、640 × 360 视频解码并对齐当前 8.433 s 的四帧，保留视角顺序。</td><td>User 的四张图片</td></tr>
 <tr><td><code>observation.state</code>：14 个值</td><td>按官方映射识别 12 个旋转关节和 2 个夹爪滑块；用 URDF 做 FK，得到末端位置、姿态；滑块 m 转 mm。</td><td>User 的 <code>state</code>；本候选不再输入原始 14 维关节向量</td></tr>
-<tr><td><code>action</code>：第 253–258 帧，6 × 14 个值</td><td>对每个目标做 FK；本示例压成 3 个末端与夹爪动作段；平移保留 0.01 cm、旋转 0.1°、单侧夹爪滑块增量 0.01 mm。</td><td>Assistant 的 <code>steps</code>；后续动作不进入当前输入</td></tr>
+<tr><td><code>action</code>：第 253–258 帧，6 × 14 个值</td><td>对每个目标做 FK；本示例压成 3 个末端与夹爪动作段；平移保留 0.1 mm、旋转 0.1°、单侧夹爪滑块增量 0.01 mm。</td><td>Assistant 的 <code>steps</code>；后续动作不进入当前输入</td></tr>
 <tr><td><code>task_index = 96</code></td><td>读取对应任务名 <code>Sort &amp; place blocks by color</code>。</td><td>User 的 <code>task</code></td></tr>
 <tr><td><code>language_persistent</code>：13 条子任务</td><td>按当前时间筛选，取最近的 7.5 s 标注；排除 11.9 s 等未来标注。这是子任务意图，没有逐帧视觉描述。</td><td>Assistant 的 <code>progress</code>，不是成功标签</td></tr>
 <tr><td><code>language_events = []</code>；无已验证重试结果</td><td>本候选不输入示教前段，也不生成尝试记录；显式保留历史不可用状态。</td><td>User 的 <code>history</code> 为空</td></tr>
 </tbody></table></div>
 <p class="note">原始索引和时间戳用于对齐与追溯；未来图片、完整语言时间线及相机标定参数未传给模型。本条没有调用大模型打标：图片、任务与子任务文本来自数据，状态和动作数值由代码转换；机器人说明和输出协议由我们定义。这次采用固定窗口压缩，尚不是按抓放、转向等事件完成的语义分段。</p>
-<h3>单段换算示意：右臂如何得到 move x -2.94</h3><p class="note">由 <a href="../tools/data/convert_fineart_actions.py">FineART 动作转换脚本</a> 确定性计算；原单段数值见 <a href="experiments/fineart_action_conversion.json">历史转换记录</a>；下方实际 FAST 示例采用已验证的三段输出。调用方式在 <a href="../tools/data/README.md#fineart-末端动作转换">工具说明</a> 中。</p><pre class="conversion" id="sample-conversion">当前右末端 FK(state 第 253 帧) = [0.366904, 22.493976, 4.459623] cm
-目标右末端 FK(action 第 258 帧) = [-2.570726, 22.569629, 4.825920] cm
-目标 − 当前 = [-2.937630, 0.075654, 0.366297] cm
-保留两位小数 → move x -2.94 / move y +0.08 / move z +0.37
+<h3>单段换算示意：右臂如何得到 move x -29.4</h3><p class="note">由 <a href="../tools/data/convert_fineart_actions.py">FineART 动作转换脚本</a> 确定性计算；原 cm 版单段数值见 <a href="experiments/fineart_action_conversion.json">历史转换记录</a>；下方实际 FAST 示例采用已验证的三段输出。调用方式在 <a href="../tools/data/README.md#fineart-末端动作转换">工具说明</a> 中。</p><pre class="conversion" id="sample-conversion">当前右末端 FK(state 第 253 帧) = [3.669037, 224.939759, 44.596225] mm
+目标右末端 FK(action 第 258 帧) = [-25.707259, 225.696295, 48.259199] mm
+目标 − 当前 = [-29.376296, 0.756535, 3.662974] mm
+按 0.1 mm 量化 → move x -29.4 / move y +0.8 / move z +3.7
 
 三段输出的右夹爪计算（单侧滑块，mm）：
 当前原值 21.946192 → 输入 21.95
@@ -89,11 +109,14 @@ html{scroll-padding-top:24px}
 1.7 s  Put the middle right blue block into the yellow bin  ← 较早子任务
 7.5 s  Put the right blue block into the yellow bin         ← 本条 progress
 11.9 s Put the blue block into the yellow bin               ← 当前时刻之后，排除</pre></details></div>
-<div class="examples"><div><h3>System · 机器人说明（中文简写）</h3><pre>模式：FAST，think 为空；输出 JSON：progress + steps。
+<div class="examples"><div><h3>System · 机器人说明（中文简写）</h3><pre>协议：ee_delta_mm_deg_v3；机器人：fineart_trossen_v1。
+编码档位：fineart_standard_v1；FAST 的 think 为空。
+输出 JSON：progress + steps；move 0.1 mm / rotate 0.1° / grip 0.01 mm。
+动作文本小数位分别为 1 / 1 / 2；正中取偶数，零增量省略。
 机器人：FineART 双臂，每臂 6 个旋转关节 + 夹爪。
 参考点：官方 ee_gripper_link，位于双指尖中点。
-坐标：world，z 向上；右臂基座为原点，左臂在 (0, 91.5, 0) cm。
-move x/y/z：沿世界坐标轴相对移动，单位 cm。
+坐标：world，z 向上；右臂基座为原点，左臂在 (0, 915, 0) mm。
+move x/y/z：沿世界坐标轴相对移动，单位 mm。
 rotate roll/pitch/yaw：绕世界 x/y/z 轴旋转，单位度。
 旋转按书写顺序作用，再叠加平移；均绕末端参考点。
 grip +/-N.NN：单侧滑块相对位移 mm，正值打开，负值闭合。
@@ -103,7 +126,12 @@ carriage_mm 输入与目标保留两位小数，名义范围 0–44 mm。
 输出段数须等于 control.step_ticks 长度；每 tick = 1/source_fps 秒。
 零增量省略；全部不变才写 wait。
 状态由记录值与官方 FK 得到，不等于独立验证的执行器反馈。
-只依据当前观测、任务及已有历史；progress 是意图，不是成功证明。</pre></div><div><h3>User · 当前输入</h3><pre id="sample-input">task: Sort &amp; place blocks by color
+只依据当前观测、任务及已有历史；progress 是意图，不是成功证明。</pre></div><div><h3>User · 当前输入</h3><pre id="sample-input">action_profile:
+  protocol_id: ee_delta_mm_deg_v3
+  profile_id: fineart_trossen_v1
+  encoding_profile_id: fineart_standard_v1
+
+task: Sort &amp; place blocks by color
 
 current_images:
   cam_high: &lt;IMAGE_1&gt;
@@ -113,11 +141,11 @@ current_images:
 
 state:
   left:
-    position_cm: [15.403, 66.353, 15.077]
+    position_mm: [154.03, 663.53, 150.77]
     quaternion_xyzw: [-0.103257, 0.296218, -0.287013, 0.905106]
     carriage_mm: 16.28
   right:
-    position_cm: [0.367, 22.494, 4.46]
+    position_mm: [3.67, 224.94, 44.6]
     quaternion_xyzw: [-0.243597, 0.548858, 0.515283, 0.611472]
     carriage_mm: 21.95
 
@@ -138,16 +166,16 @@ history:
         &quot;rotate roll +0.4&quot;,
         &quot;rotate pitch -0.2&quot;,
         &quot;rotate yaw -1.0&quot;,
-        &quot;move x -0.15&quot;,
-        &quot;move y -0.17&quot;
+        &quot;move x -1.5&quot;,
+        &quot;move y -1.7&quot;
       ],
       &quot;right&quot;: [
         &quot;rotate roll -0.4&quot;,
         &quot;rotate pitch -1.1&quot;,
         &quot;rotate yaw +1.1&quot;,
-        &quot;move x -1.29&quot;,
-        &quot;move y -0.31&quot;,
-        &quot;move z -0.08&quot;
+        &quot;move x -12.9&quot;,
+        &quot;move y -3.1&quot;,
+        &quot;move z -0.8&quot;
       ]
     },
     {
@@ -155,17 +183,17 @@ history:
         &quot;rotate roll +0.6&quot;,
         &quot;rotate pitch -0.3&quot;,
         &quot;rotate yaw -1.2&quot;,
-        &quot;move x -0.20&quot;,
-        &quot;move y -0.16&quot;,
-        &quot;move z -0.07&quot;
+        &quot;move x -2.0&quot;,
+        &quot;move y -1.6&quot;,
+        &quot;move z -0.7&quot;
       ],
       &quot;right&quot;: [
         &quot;rotate roll +1.5&quot;,
         &quot;rotate pitch -0.7&quot;,
         &quot;rotate yaw -0.8&quot;,
-        &quot;move x -0.84&quot;,
-        &quot;move y +0.52&quot;,
-        &quot;move z +0.50&quot;,
+        &quot;move x -8.4&quot;,
+        &quot;move y +5.2&quot;,
+        &quot;move z +5.0&quot;,
         &quot;grip +0.01&quot;
       ]
     },
@@ -174,28 +202,28 @@ history:
         &quot;rotate roll +0.2&quot;,
         &quot;rotate pitch +0.2&quot;,
         &quot;rotate yaw -1.0&quot;,
-        &quot;move x -0.20&quot;,
-        &quot;move y -0.16&quot;,
-        &quot;move z -0.07&quot;
+        &quot;move x -2.0&quot;,
+        &quot;move y -1.6&quot;,
+        &quot;move z -0.7&quot;
       ],
       &quot;right&quot;: [
         &quot;rotate roll -0.6&quot;,
         &quot;rotate pitch +0.6&quot;,
         &quot;rotate yaw -2.0&quot;,
-        &quot;move x -0.81&quot;,
-        &quot;move y -0.13&quot;,
-        &quot;move z -0.05&quot;,
+        &quot;move x -8.1&quot;,
+        &quot;move y -1.3&quot;,
+        &quot;move z -0.5&quot;,
         &quot;grip +0.02&quot;
       ]
     }
   ]
 }</pre>
-<p class="key">本条三段输出为 <strong>308 个 JSON token</strong>，片段内最大偏差约 <strong>2.57 mm / 0.54° / 0.010 mm（滑块）</strong>，通过本轮压缩误差筛查。完整目标版本用于准确性基线，压缩版本保留误差筛查。<a href="../configs/fineart_fast_v2/example.jsonl">查看真实单行 JSONL</a>。</p>
+<p class="key">本条三段输出为 <strong>292 个 JSON token</strong>，片段内最大偏差约 <strong>2.57 mm / 0.54° / 0.010 mm（滑块）</strong>，通过本轮压缩误差筛查。完整目标版本用于准确性基线，压缩版本保留误差筛查。<a href="../configs/fineart_fast_v3/example.jsonl">查看真实单行 JSONL</a>。</p>
 <p class="note"><code>progress</code> 沿用人工子任务意图“把右侧蓝色积木放进黄色盒子”，不表示已完成。开合直接由原始动作数值生成，已包含在 FAST 标签中，无需等待 SLOW。0.2 秒是源轨迹窗口，不是控制器执行时长承诺。空 think 由训练模板处理；本条尚无经过验证的 SLOW 标签，下方仅展示推演格式。</p>
 <div id="slow-example"><h3>SLOW · 同一观测下的推演示例</h3><p class="note"><strong>以下 think 为人工撰写的格式示例，尚未验证，不作为训练标签。</strong>它基于当前四视角和已构造候选动作说明预测、选择与反馈；没有用未来画面编造成功结果。动作数值复用上方真实轨迹候选。</p><pre id="slow-output">&lt;think&gt;
 当前右腕画面中，蓝色积木位于夹爪附近，尚不能确认已夹住。
 候选动作分三段调整右末端，夹爪按记录值小幅打开，不把它解释为抓取成功。
-三段沿 world x 累计移动约 -2.94 cm，同时改变高度和姿态。
+三段沿 world x 累计移动约 -29.4 mm，同时改变高度和姿态。
 预期积木与夹爪的相对位置会变化；执行后需用新画面检查对齐与接触。
 &lt;/think&gt;
 {
@@ -206,16 +234,16 @@ history:
         &quot;rotate roll +0.4&quot;,
         &quot;rotate pitch -0.2&quot;,
         &quot;rotate yaw -1.0&quot;,
-        &quot;move x -0.15&quot;,
-        &quot;move y -0.17&quot;
+        &quot;move x -1.5&quot;,
+        &quot;move y -1.7&quot;
       ],
       &quot;right&quot;: [
         &quot;rotate roll -0.4&quot;,
         &quot;rotate pitch -1.1&quot;,
         &quot;rotate yaw +1.1&quot;,
-        &quot;move x -1.29&quot;,
-        &quot;move y -0.31&quot;,
-        &quot;move z -0.08&quot;
+        &quot;move x -12.9&quot;,
+        &quot;move y -3.1&quot;,
+        &quot;move z -0.8&quot;
       ]
     },
     {
@@ -223,17 +251,17 @@ history:
         &quot;rotate roll +0.6&quot;,
         &quot;rotate pitch -0.3&quot;,
         &quot;rotate yaw -1.2&quot;,
-        &quot;move x -0.20&quot;,
-        &quot;move y -0.16&quot;,
-        &quot;move z -0.07&quot;
+        &quot;move x -2.0&quot;,
+        &quot;move y -1.6&quot;,
+        &quot;move z -0.7&quot;
       ],
       &quot;right&quot;: [
         &quot;rotate roll +1.5&quot;,
         &quot;rotate pitch -0.7&quot;,
         &quot;rotate yaw -0.8&quot;,
-        &quot;move x -0.84&quot;,
-        &quot;move y +0.52&quot;,
-        &quot;move z +0.50&quot;,
+        &quot;move x -8.4&quot;,
+        &quot;move y +5.2&quot;,
+        &quot;move z +5.0&quot;,
         &quot;grip +0.01&quot;
       ]
     },
@@ -242,17 +270,17 @@ history:
         &quot;rotate roll +0.2&quot;,
         &quot;rotate pitch +0.2&quot;,
         &quot;rotate yaw -1.0&quot;,
-        &quot;move x -0.20&quot;,
-        &quot;move y -0.16&quot;,
-        &quot;move z -0.07&quot;
+        &quot;move x -2.0&quot;,
+        &quot;move y -1.6&quot;,
+        &quot;move z -0.7&quot;
       ],
       &quot;right&quot;: [
         &quot;rotate roll -0.6&quot;,
         &quot;rotate pitch +0.6&quot;,
         &quot;rotate yaw -2.0&quot;,
-        &quot;move x -0.81&quot;,
-        &quot;move y -0.13&quot;,
-        &quot;move z -0.05&quot;,
+        &quot;move x -8.1&quot;,
+        &quot;move y -1.3&quot;,
+        &quot;move z -0.5&quot;,
         &quot;grip +0.02&quot;
       ]
     }

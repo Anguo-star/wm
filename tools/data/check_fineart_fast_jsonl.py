@@ -9,15 +9,18 @@ from copy import deepcopy
 from pathlib import Path
 
 from check_fineart_fast_template import read_commit
-from fineart_action_protocol import (
+from fineart_action_protocol import parse_response, serialize_response, validate_context
+from robot_profile import (
+    DEFAULT_PROFILE,
+    DEFAULT_PROFILE_PATH,
     PROTOCOL_ID,
-    parse_response,
-    serialize_response,
-    validate_context,
+    load_profile,
+    profile_hash,
+    profile_identity,
 )
 
 
-def check_record(record, template, tokenizer):
+def check_record(record, template, tokenizer, profile=DEFAULT_PROFILE):
     if set(record) != {"messages", "images"}:
         raise ValueError("Expected only messages and images")
     messages = record["messages"]
@@ -33,12 +36,14 @@ def check_record(record, template, tokenizer):
     if not all(Path(path).is_file() for path in record["images"]):
         raise ValueError("Image path unavailable")
     answer = messages[-1]["content"]
-    parsed = parse_response(answer)
+    parsed = parse_response(answer, profile)
     user = json.loads(messages[1]["content"].split("\n", 4)[4])
-    validate_context(parsed, user)
-    if not messages[0]["content"].startswith("Protocol: " + PROTOCOL_ID + "\n"):
+    validate_context(parsed, user, profile)
+    if not messages[0]["content"].startswith(
+        "Protocol: " + PROTOCOL_ID + "\nRobot profile: " + profile["profile_id"] + "\n"
+    ):
         raise ValueError("Unexpected action protocol version")
-    if serialize_response(parsed) != answer:
+    if serialize_response(parsed, profile) != answer:
         raise ValueError("Assistant JSON is not canonical")
     template.set_mode("train")
     encoded = template.encode(deepcopy(record))
@@ -81,7 +86,9 @@ def main():
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--max-length", type=int, default=4096)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--robot-profile", type=Path, default=DEFAULT_PROFILE_PATH)
     args = parser.parse_args()
+    profile = load_profile(args.robot_profile)
     os.environ.update(
         HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", IMAGE_MAX_TOKEN_NUM="512"
     )
@@ -113,7 +120,9 @@ def main():
             for number, line in enumerate(source, 1):
                 try:
                     rows.append(
-                        check_record(json.loads(line), template, processor.tokenizer)
+                        check_record(
+                            json.loads(line), template, processor.tokenizer, profile
+                        )
                     )
                 except (
                     ValueError,
@@ -150,6 +159,8 @@ def main():
     report = {
         "status": "passed" if not any(f["failures"] for f in files) else "failed",
         "protocol_id": PROTOCOL_ID,
+        "action_profile": profile_identity(profile),
+        "robot_profile_sha256": profile_hash(profile),
         "files": files,
         "model_processor": str(args.model),
         "loaded_weights": False,

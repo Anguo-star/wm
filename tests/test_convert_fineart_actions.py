@@ -40,14 +40,14 @@ def sample_fixture():
 
 class FineArtConversionTests(unittest.TestCase):
     def test_jsonl_input_pose_normalization_and_nonfinite_rejection(self):
-        state = {"position_cm": [10, 20, 30], "quaternion_xyzw": [0, 0, 2, 2]}
+        state = {"position_mm": [100, 200, 300], "quaternion_xyzw": [0, 0, 2, 2]}
         pose = pose_from_input(state)
         np.testing.assert_allclose(pose[:3, 3], [0.1, 0.2, 0.3])
         np.testing.assert_allclose(
             pose[:3, :3], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], atol=1e-12
         )
         for field, values in [
-            ("position_cm", [float("nan"), 0, 0]),
+            ("position_mm", [float("nan"), 0, 0]),
             ("quaternion_xyzw", [0, 0, 0, 0]),
         ]:
             bad = deepcopy(state)
@@ -67,7 +67,7 @@ class FineArtConversionTests(unittest.TestCase):
         )
         self.assertLessEqual(result["errors_by_arm"]["right"]["max_carriage_mm"], 0.005)
         pose, value = apply_arm_commands(
-            np.eye(4), 1.23, ["move x +1.00", "grip -1.23"]
+            np.eye(4), 1.23, ["move x +10.0", "grip -1.23"]
         )
         self.assertAlmostEqual(pose[0, 3], 0.01)
         self.assertEqual(value, 0.0)
@@ -87,12 +87,12 @@ class FineArtConversionTests(unittest.TestCase):
         full = encode_segments(poses, [1, 2], carriage)
         self.assertEqual(full["errors_by_arm"]["right"]["max_carriage_mm"], 0)
 
-    def test_metres_to_centimetres_and_signed_zero(self):
+    def test_metres_to_millimetres_and_signed_zero(self):
         target = np.eye(4)
         target[:3, 3] = [-0.0293763, 0.00075654, 0.00366297]
         self.assertEqual(
             pose_commands(np.eye(4), target),
-            ["move x -2.94", "move y +0.08", "move z +0.37"],
+            ["move x -29.4", "move y +0.8", "move z +3.7"],
         )
         target[:3, 3] = [-1e-9, 0, 0]
         self.assertEqual(pose_commands(np.eye(4), target), ["wait"])
@@ -133,10 +133,10 @@ class FineArtConversionTests(unittest.TestCase):
         curve = np.repeat(np.eye(4)[None], 3, axis=0)
         curve[1, 0, 3], curve[2, 0, 3] = 0.00006, 0.00012
         result = encode_segments({"left": curve, "right": curve}, [1, 2])
-        self.assertEqual(result["steps"][0]["right"], ["move x +0.01"])
+        self.assertEqual(result["steps"][0]["right"], ["move x +0.1"])
         self.assertEqual(result["steps"][1]["right"], ["wait"])
         self.assertAlmostEqual(
-            result["derivation"][1]["arms"]["right"]["unrounded_delta_cm"][0], 0.002
+            result["derivation"][1]["arms"]["right"]["unrounded_delta_mm"][0], 0.02
         )
 
     def test_reject_malformed_knots_poses_and_unsupported_commands(self):

@@ -17,15 +17,18 @@ from convert_fineart_actions import (
     validate_sample,
     verify_source,
 )
-from fineart_action_protocol import (
+from fineart_action_protocol import parse_response, serialize_response, validate_context
+from robot_profile import (
+    DEFAULT_PROFILE,
+    DEFAULT_PROFILE_PATH,
     PROTOCOL_ID,
-    parse_response,
-    serialize_response,
-    validate_context,
+    load_profile,
+    profile_hash,
+    profile_identity,
 )
 
 
-def swift_record(example: dict) -> dict:
+def swift_record(example: dict, profile=DEFAULT_PROFILE) -> dict:
     """Only current input and final assistant supervision enter the training shape."""
     payload = {
         key: value for key, value in example["user"].items() if key != "current_images"
@@ -38,9 +41,9 @@ def swift_record(example: dict) -> dict:
     user += "\n" + json.dumps(
         payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False
     )
-    assistant = serialize_response(example["assistant"])
-    validate_context(parse_response(assistant), payload)
-    if parse_response(assistant) != example["assistant"]:
+    assistant = serialize_response(example["assistant"], profile)
+    validate_context(parse_response(assistant, profile), payload, profile)
+    if parse_response(assistant, profile) != example["assistant"]:
         raise ValueError("Action round-trip changed the response")
     if user.count("<image>") != 4 or "<think>" in assistant or "</think>" in assistant:
         raise ValueError("Unexpected template tokens in sample")
@@ -91,6 +94,7 @@ def export_batch(
     knots: list[int],
     limits: dict,
     limit: int = 0,
+    profile=DEFAULT_PROFILE,
 ) -> dict:
     """Quarantine invalid rows; publish data files only after processing finishes."""
     if limit < 0 or any(not math.isfinite(x) or x <= 0 for x in limits.values()):
@@ -141,9 +145,9 @@ def export_batch(
                         raise ValueError("Current image does not decode to 640x360")
                 counts["source_verified"] += 1
                 stage = "conversion"
-                example, audit = convert_sample(sample, fk, mapping, knots)
+                example, audit = convert_sample(sample, fk, mapping, knots, profile)
                 stage = "protocol_validation"
-                record = swift_record(example)
+                record = swift_record(example, profile)
                 metrics = quality_metrics(audit)
                 reasons = quality_reasons(metrics, limits)
                 measured.append(metrics)
@@ -215,6 +219,8 @@ def export_batch(
     return {
         "status": "review_only_not_training_release",
         "protocol_id": PROTOCOL_ID,
+        "action_profile": profile_identity(profile),
+        "robot_profile_sha256": profile_hash(profile),
         "counts": dict(counts),
         "task_count": len(tasks),
         "episode_count": len(episodes),
@@ -233,6 +239,7 @@ def export_batch(
                 "export_fineart_fast_jsonl.py",
                 "convert_fineart_actions.py",
                 "fineart_action_protocol.py",
+                "robot_profile.py",
             )
         },
         "split": "pilot_review_only; no train/eval split assigned",
@@ -263,7 +270,9 @@ def main() -> None:
     parser.add_argument("--max-position-mm", type=float, required=True)
     parser.add_argument("--max-rotation-deg", type=float, required=True)
     parser.add_argument("--max-carriage-mm", type=float, required=True)
+    parser.add_argument("--robot-profile", type=Path, default=DEFAULT_PROFILE_PATH)
     args = parser.parse_args()
+    profile = load_profile(args.robot_profile)
     fk, mapping = load_fk(args.assets, args.geometry_lock)
     limits = {
         "position_mm": args.max_position_mm,
@@ -271,7 +280,7 @@ def main() -> None:
         "carriage_mm": args.max_carriage_mm,
     }
     summary = export_batch(
-        args.manifest, args.out, fk, mapping, args.knots, limits, args.limit
+        args.manifest, args.out, fk, mapping, args.knots, limits, args.limit, profile
     )
     summary["geometry_lock_sha256"] = sha(args.geometry_lock)
     (args.out / "summary.json").write_text(

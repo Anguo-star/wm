@@ -62,13 +62,13 @@ def run():
         page.wait_for_function('document.getElementById("sample-source").open')
         assert '8365' in page.locator('#sample-source').inner_text()
         assert page.locator('#sample-processing-table tbody tr').count() == 6
-        assert 'move x -2.94' in page.locator('#sample-conversion').inner_text()
+        assert 'move x -29.4' in page.locator('#sample-conversion').inner_text()
         assert '<IMAGE_4>' in page.locator('#examples').inner_text()
         assert '<think></think>' in page.locator('#examples').inner_text()
         response = json.loads(page.locator('#sample-output').inner_text().split('</think>', 1)[1])
         assert response['progress'] == fixture['assistant_target']['progress']
-        v2 = json.loads((ROOT / 'configs/fineart_fast_v2/example.jsonl').read_text())
-        assert response == json.loads(v2['messages'][-1]['content'])
+        v3 = json.loads((ROOT / 'configs/fineart_fast_v3/example.jsonl').read_text())
+        assert response == json.loads(v3['messages'][-1]['content'])
         assert len(response['steps']) == 3
         assert 'grip +0.01' in response['steps'][1]['right']
         assert 'grip +0.02' in response['steps'][2]['right']

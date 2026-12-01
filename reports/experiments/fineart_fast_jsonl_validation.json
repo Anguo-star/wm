@@ -1,7 +1,17 @@
 {
-  "status": "FAST data-path checks passed on 95 source-valid pilot windows; no hardware replay",
-  "created_utc": "2026-12-01T05:26:50.158735+00:00",
-  "protocol_id": "fineart_ee_gripper_v2_candidate",
+  "status": "FAST data-path checks passed; protocol rules and FineART encoding frozen",
+  "created_utc": "2026-12-01T07:18:21.012220+00:00",
+  "protocol_id": "ee_delta_mm_deg_v3",
+  "robot_profile": {
+    "path": "configs/robots/fineart_trossen_v1.json",
+    "file_sha256": "9371ceb37b15413eeab4b89bcf20dc94f7fae2e74f0e4784e884df1bc0094fea",
+    "canonical_sha256": "3c7fd45a51d6f919fe9431168e289ce882fa181e1584b2ea002b696e782714e7",
+    "identity": {
+      "protocol_id": "ee_delta_mm_deg_v3",
+      "profile_id": "fineart_trossen_v1",
+      "encoding_profile_id": "fineart_standard_v1"
+    }
+  },
   "scope": {
     "manifest": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_pilot100_v1/manifest.jsonl",
     "windows": 100,
@@ -21,262 +31,322 @@
     ],
     "assistant_content": "Canonical action JSON string; empty think is inserted by the Swift template."
   },
-  "primary_jsonl": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_gripper_v2/six_segments/candidates.jsonl",
-  "compact_jsonl": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_gripper_v2/three_segments/candidates.jsonl",
-  "gripper_contract": {
-    "source_channels_zero_based": {
-      "left": 6,
-      "right": 13
-    },
-    "source_unit": "metres of one carriage displacement, not full jaw aperture",
-    "input_carriage_mm": "round(source_m * 1000, 2)",
-    "target_carriage_mm": "round(target_m * 1000, 2)",
-    "command": "grip +/-N.NN: target_carriage_mm minus previous decoded carriage_mm",
-    "positive": "opening",
-    "negative": "closing",
-    "precision_mm": 0.01,
-    "nominal_limits_mm": [
-      0,
-      44
-    ],
-    "normalization": false,
-    "clipping": false,
-    "mirror": "Both symmetric carriage joints use the same target coordinate.",
-    "timing": "Each step follows control.step_ticks at control.source_fps; both arms and grippers act simultaneously within the segment."
-  },
+  "primary_jsonl": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_mm_v3/six_segments/candidates.jsonl",
+  "compact_jsonl": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_mm_v3/three_segments/candidates.jsonl",
   "variants": {
-    "three_segments": {
-      "output_directory": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_gripper_v2/three_segments",
-      "status": "review_only_not_training_release",
-      "protocol_id": "fineart_ee_gripper_v2_candidate",
-      "counts": {
-        "examined": 100,
-        "source_verified": 95,
-        "protocol_roundtrip_passed": 95,
-        "exported": 83,
-        "quality_rejected": 12,
-        "invalid": 5
-      },
-      "task_count": 10,
-      "episode_count": 20,
-      "by_task": {
-        "Pick & Place candle stick holders": {
-          "examined": 10,
-          "exported": 7,
-          "quality_rejected": 3
-        },
-        "Fold microfiber towels": {
-          "examined": 10,
-          "exported": 7,
-          "quality_rejected": 3
-        },
-        "Insert USB": {
-          "examined": 10,
-          "exported": 9,
-          "quality_rejected": 1
-        },
-        "Screw lightbulb": {
-          "examined": 10,
-          "exported": 10
-        },
-        "Sort & place blocks by color": {
-          "examined": 10,
-          "exported": 9,
-          "quality_rejected": 1
-        },
-        "Ziptie cables": {
-          "examined": 10,
-          "exported": 5,
-          "invalid": 5
-        },
-        "Pack items into zip bag": {
-          "examined": 10,
-          "exported": 7,
-          "quality_rejected": 3
-        },
-        "Nest bowls inside each other": {
-          "examined": 10,
-          "exported": 9,
-          "quality_rejected": 1
-        },
-        "Hang tools onto peg board": {
-          "examined": 10,
-          "exported": 10
-        },
-        "Arrange a breakfast setting": {
-          "examined": 10,
-          "exported": 10
-        }
-      },
-      "knots": [
-        2,
-        4,
-        6
-      ],
-      "review_limits_not_robot_safety_limits": {
-        "position_mm": 3.0,
-        "rotation_deg": 1.0,
-        "carriage_mm": 0.1
-      },
-      "metrics_all_converted": {
-        "position_mm": {
-          "median": 0.9485026405789668,
-          "p95": 2.58870727584514,
-          "max": 8.20778621888618
-        },
-        "rotation_deg": {
-          "median": 0.24499802279396402,
-          "p95": 0.5782847623504641,
-          "max": 1.617827088417281
-        },
-        "carriage_mm": {
-          "median": 0.007984627396799615,
-          "p95": 0.14509428701922233,
-          "max": 0.28832250662147985
-        }
-      },
-      "manifest_sha256": "cac4bea3e531e14ea369565db4fb4ba338eb80fc0fb40b9ec736c80c609f0750",
-      "files_sha256": {
-        "candidates.jsonl": "69f9c4c02ca6568cabd75d32903a77e1a16d8d32f616c4ca8ec91824fb190026",
-        "audit.jsonl": "70e41f8f9d533c774700fb0c981bcb4362938e11e67075ce8bdcad92954f53a8",
-        "rejected.jsonl": "a241bc9ebd9f8363daa84cc0c53c1227578f717de407bfedf893ba55a4b505f7"
-      },
-      "source_code_sha256": {
-        "export_fineart_fast_jsonl.py": "bae7d3907fc5f07c52e9a03970868174c31cd97eaf513ccda0854c6bf322afbf",
-        "convert_fineart_actions.py": "f2faa7c2ad67443f47635ea4a46f9ed3b97eca268946e86265ddb97537a1ffd8",
-        "fineart_action_protocol.py": "541e647916ba5a61781ccbfb632111806c16fba8e894d680892572f3039d0fee"
-      },
-      "split": "pilot_review_only; no train/eval split assigned",
-      "not_verified": [
-        "physical gripper execution",
-        "IK/collisions/control replay",
-        "task success",
-        "9B inference latency"
-      ],
-      "geometry_lock_sha256": "d4eab0443d3b5c0b19691669c777ff3e8ab669dc92e156a0a35a84cb3c6a0676"
-    },
     "six_segments": {
-      "output_directory": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_gripper_v2/six_segments",
-      "status": "review_only_not_training_release",
-      "protocol_id": "fineart_ee_gripper_v2_candidate",
-      "counts": {
-        "examined": 100,
-        "source_verified": 95,
-        "protocol_roundtrip_passed": 95,
-        "exported": 95,
-        "quality_rejected": 0,
-        "invalid": 5
-      },
-      "task_count": 10,
-      "episode_count": 20,
-      "by_task": {
-        "Pick & Place candle stick holders": {
-          "examined": 10,
-          "exported": 10
+      "output_directory": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_mm_v3/six_segments",
+      "summary": {
+        "status": "review_only_not_training_release",
+        "protocol_id": "ee_delta_mm_deg_v3",
+        "action_profile": {
+          "protocol_id": "ee_delta_mm_deg_v3",
+          "profile_id": "fineart_trossen_v1",
+          "encoding_profile_id": "fineart_standard_v1"
         },
-        "Fold microfiber towels": {
-          "examined": 10,
-          "exported": 10
-        },
-        "Insert USB": {
-          "examined": 10,
-          "exported": 10
-        },
-        "Screw lightbulb": {
-          "examined": 10,
-          "exported": 10
-        },
-        "Sort & place blocks by color": {
-          "examined": 10,
-          "exported": 10
-        },
-        "Ziptie cables": {
-          "examined": 10,
-          "exported": 5,
+        "robot_profile_sha256": "3c7fd45a51d6f919fe9431168e289ce882fa181e1584b2ea002b696e782714e7",
+        "counts": {
+          "examined": 100,
+          "source_verified": 95,
+          "protocol_roundtrip_passed": 95,
+          "exported": 95,
+          "quality_rejected": 0,
           "invalid": 5
         },
-        "Pack items into zip bag": {
-          "examined": 10,
-          "exported": 10
+        "task_count": 10,
+        "episode_count": 20,
+        "by_task": {
+          "Pick & Place candle stick holders": {
+            "examined": 10,
+            "exported": 10
+          },
+          "Fold microfiber towels": {
+            "examined": 10,
+            "exported": 10
+          },
+          "Insert USB": {
+            "examined": 10,
+            "exported": 10
+          },
+          "Screw lightbulb": {
+            "examined": 10,
+            "exported": 10
+          },
+          "Sort & place blocks by color": {
+            "examined": 10,
+            "exported": 10
+          },
+          "Ziptie cables": {
+            "examined": 10,
+            "exported": 5,
+            "invalid": 5
+          },
+          "Pack items into zip bag": {
+            "examined": 10,
+            "exported": 10
+          },
+          "Nest bowls inside each other": {
+            "examined": 10,
+            "exported": 10
+          },
+          "Hang tools onto peg board": {
+            "examined": 10,
+            "exported": 10
+          },
+          "Arrange a breakfast setting": {
+            "examined": 10,
+            "exported": 10
+          }
         },
-        "Nest bowls inside each other": {
-          "examined": 10,
-          "exported": 10
+        "knots": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "review_limits_not_robot_safety_limits": {
+          "position_mm": 3.0,
+          "rotation_deg": 1.0,
+          "carriage_mm": 0.1
         },
-        "Hang tools onto peg board": {
-          "examined": 10,
-          "exported": 10
+        "metrics_all_converted": {
+          "position_mm": {
+            "median": 0.06847997993191647,
+            "p95": 0.07939040976385588,
+            "max": 0.08395737970077591
+          },
+          "rotation_deg": {
+            "median": 0.0677807602729268,
+            "p95": 0.07562776640319473,
+            "max": 0.08134553016460148
+          },
+          "carriage_mm": {
+            "median": 0.004448595345019513,
+            "p95": 0.004959072761236439,
+            "max": 0.004991169134154927
+          }
         },
-        "Arrange a breakfast setting": {
-          "examined": 10,
-          "exported": 10
+        "manifest_sha256": "cac4bea3e531e14ea369565db4fb4ba338eb80fc0fb40b9ec736c80c609f0750",
+        "files_sha256": {
+          "candidates.jsonl": "a2b3a34ebe7b5269a51882d15cca7049566b262a2ff887de96b849845a72619e",
+          "audit.jsonl": "7e6ff39bd36383880d94358eaed7aed095400af4c8082af52ed4252688b64b88",
+          "rejected.jsonl": "5a4694c14f958f43eae8b7d985bbee9d42ef5a1602d23f7f6a125793bf5e1064"
+        },
+        "source_code_sha256": {
+          "export_fineart_fast_jsonl.py": "1b7da3f576c2f9d12d96dabec209c384ee00a7946f9f3834f02620d7c9687773",
+          "convert_fineart_actions.py": "7f1568f4bf0c9dbe256f1f33fa6364486e6d591f99288e29b374610fde4f5b8c",
+          "fineart_action_protocol.py": "551e4945345dc5a80ea1b9035e0d97378dfdd72f9b16db7c6036d0fe010c2990",
+          "robot_profile.py": "bd0202d0c88e2b70da62df83f74eee79df0767075e115ed0c0cab79d933f03af"
+        },
+        "split": "pilot_review_only; no train/eval split assigned",
+        "not_verified": [
+          "physical gripper execution",
+          "IK/collisions/control replay",
+          "task success",
+          "9B inference latency"
+        ],
+        "geometry_lock_sha256": "d4eab0443d3b5c0b19691669c777ff3e8ab669dc92e156a0a35a84cb3c6a0676"
+      },
+      "numeric_roundtrip": {
+        "directory": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_mm_v3/six_segments",
+        "jsonl_sha256": "a2b3a34ebe7b5269a51882d15cca7049566b262a2ff887de96b849845a72619e",
+        "passed": 95,
+        "failures": [],
+        "endpoint_rounding_limits": {
+          "position_mm": 0.09526279541628825,
+          "rotation_deg": 0.1502291841180525,
+          "carriage_mm": 0.0050000010000000004
+        },
+        "max_errors": {
+          "path_max": {
+            "position_mm": 0.08948382611186943,
+            "rotation_deg": 0.08133084395632628,
+            "carriage_mm": 0.004991169134154927
+          },
+          "endpoint_max": {
+            "position_mm": 0.08948382611186943,
+            "rotation_deg": 0.08133084395632628,
+            "carriage_mm": 0.004991169134154927
+          }
+        },
+        "grip_commands": {
+          "opening": 184,
+          "closing": 148
         }
       },
-      "knots": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6
-      ],
-      "review_limits_not_robot_safety_limits": {
-        "position_mm": 3.0,
-        "rotation_deg": 1.0,
-        "carriage_mm": 0.1
-      },
-      "metrics_all_converted": {
-        "position_mm": {
-          "median": 0.06847997993191647,
-          "p95": 0.07939040976385588,
-          "max": 0.08395737970076014
-        },
-        "rotation_deg": {
-          "median": 0.0677807602729268,
-          "p95": 0.07562776640319473,
-          "max": 0.08134553016460148
-        },
-        "carriage_mm": {
-          "median": 0.004448595345019513,
-          "p95": 0.004959072761236439,
-          "max": 0.004991169134154927
+      "swift_template": {
+        "path": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_mm_v3/six_segments/candidates.jsonl",
+        "sha256": "a2b3a34ebe7b5269a51882d15cca7049566b262a2ff887de96b849845a72619e",
+        "passed": 95,
+        "failures": [],
+        "tokens": {
+          "assistant_json_tokens": {
+            "min": 200,
+            "median": 460.0,
+            "max": 625
+          },
+          "total_tokens": {
+            "min": 1945,
+            "median": 2203.0,
+            "max": 2369
+          },
+          "image_tokens": {
+            "min": 880,
+            "median": 880.0,
+            "max": 880
+          },
+          "supervised_tokens": {
+            "min": 206,
+            "median": 466.0,
+            "max": 631
+          }
         }
       },
-      "manifest_sha256": "cac4bea3e531e14ea369565db4fb4ba338eb80fc0fb40b9ec736c80c609f0750",
-      "files_sha256": {
-        "candidates.jsonl": "603b2f71a6e5c4eeee9270c83c3faf1cac0b5895a09e3b3ac16dea6d84a7c324",
-        "audit.jsonl": "41583148bc862bcd526629ab45d61fd4992270a4eb31a62ccdb84cb5cee2c2f6",
-        "rejected.jsonl": "5a4694c14f958f43eae8b7d985bbee9d42ef5a1602d23f7f6a125793bf5e1064"
+      "completion": {
+        "status": "data_path_verified",
+        "action_profile": {
+          "protocol_id": "ee_delta_mm_deg_v3",
+          "profile_id": "fineart_trossen_v1",
+          "encoding_profile_id": "fineart_standard_v1"
+        },
+        "robot_profile_sha256": "3c7fd45a51d6f919fe9431168e289ce882fa181e1584b2ea002b696e782714e7",
+        "exported": 95,
+        "files_sha256": {
+          "candidates.jsonl": "a2b3a34ebe7b5269a51882d15cca7049566b262a2ff887de96b849845a72619e",
+          "roundtrip_check.json": "bdf5fe4f40511138da2b2fff0da9eb5b0ce4d7fa07d660dae0fb617e6237d1aa",
+          "template_check.json": "82bd3ce9dbea5dbc635fffb1a5e89643b5f4f15ed36483c2eb3c6ef55d3ad82f"
+        }
+      }
+    },
+    "three_segments": {
+      "output_directory": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_mm_v3/three_segments",
+      "summary": {
+        "status": "review_only_not_training_release",
+        "protocol_id": "ee_delta_mm_deg_v3",
+        "action_profile": {
+          "protocol_id": "ee_delta_mm_deg_v3",
+          "profile_id": "fineart_trossen_v1",
+          "encoding_profile_id": "fineart_standard_v1"
+        },
+        "robot_profile_sha256": "3c7fd45a51d6f919fe9431168e289ce882fa181e1584b2ea002b696e782714e7",
+        "counts": {
+          "examined": 100,
+          "source_verified": 95,
+          "protocol_roundtrip_passed": 95,
+          "exported": 83,
+          "quality_rejected": 12,
+          "invalid": 5
+        },
+        "task_count": 10,
+        "episode_count": 20,
+        "by_task": {
+          "Pick & Place candle stick holders": {
+            "examined": 10,
+            "exported": 7,
+            "quality_rejected": 3
+          },
+          "Fold microfiber towels": {
+            "examined": 10,
+            "exported": 7,
+            "quality_rejected": 3
+          },
+          "Insert USB": {
+            "examined": 10,
+            "exported": 9,
+            "quality_rejected": 1
+          },
+          "Screw lightbulb": {
+            "examined": 10,
+            "exported": 10
+          },
+          "Sort & place blocks by color": {
+            "examined": 10,
+            "exported": 9,
+            "quality_rejected": 1
+          },
+          "Ziptie cables": {
+            "examined": 10,
+            "exported": 5,
+            "invalid": 5
+          },
+          "Pack items into zip bag": {
+            "examined": 10,
+            "exported": 7,
+            "quality_rejected": 3
+          },
+          "Nest bowls inside each other": {
+            "examined": 10,
+            "exported": 9,
+            "quality_rejected": 1
+          },
+          "Hang tools onto peg board": {
+            "examined": 10,
+            "exported": 10
+          },
+          "Arrange a breakfast setting": {
+            "examined": 10,
+            "exported": 10
+          }
+        },
+        "knots": [
+          2,
+          4,
+          6
+        ],
+        "review_limits_not_robot_safety_limits": {
+          "position_mm": 3.0,
+          "rotation_deg": 1.0,
+          "carriage_mm": 0.1
+        },
+        "metrics_all_converted": {
+          "position_mm": {
+            "median": 0.9485026405789668,
+            "p95": 2.58870727584514,
+            "max": 8.207786218886168
+          },
+          "rotation_deg": {
+            "median": 0.24499802279396402,
+            "p95": 0.5782847623504641,
+            "max": 1.617827088417281
+          },
+          "carriage_mm": {
+            "median": 0.007984627396799615,
+            "p95": 0.14509428701922233,
+            "max": 0.28832250662147985
+          }
+        },
+        "manifest_sha256": "cac4bea3e531e14ea369565db4fb4ba338eb80fc0fb40b9ec736c80c609f0750",
+        "files_sha256": {
+          "candidates.jsonl": "882e4930420ffb5432d3d2387c6d35c2551d434dc3a6767bba294153beb72580",
+          "audit.jsonl": "ce6de7c499da51729d13ddff8df766d4bad8ec5ea850ab40ce58eab336b59e1b",
+          "rejected.jsonl": "a241bc9ebd9f8363daa84cc0c53c1227578f717de407bfedf893ba55a4b505f7"
+        },
+        "source_code_sha256": {
+          "export_fineart_fast_jsonl.py": "1b7da3f576c2f9d12d96dabec209c384ee00a7946f9f3834f02620d7c9687773",
+          "convert_fineart_actions.py": "7f1568f4bf0c9dbe256f1f33fa6364486e6d591f99288e29b374610fde4f5b8c",
+          "fineart_action_protocol.py": "551e4945345dc5a80ea1b9035e0d97378dfdd72f9b16db7c6036d0fe010c2990",
+          "robot_profile.py": "bd0202d0c88e2b70da62df83f74eee79df0767075e115ed0c0cab79d933f03af"
+        },
+        "split": "pilot_review_only; no train/eval split assigned",
+        "not_verified": [
+          "physical gripper execution",
+          "IK/collisions/control replay",
+          "task success",
+          "9B inference latency"
+        ],
+        "geometry_lock_sha256": "d4eab0443d3b5c0b19691669c777ff3e8ab669dc92e156a0a35a84cb3c6a0676"
       },
-      "source_code_sha256": {
-        "export_fineart_fast_jsonl.py": "bae7d3907fc5f07c52e9a03970868174c31cd97eaf513ccda0854c6bf322afbf",
-        "convert_fineart_actions.py": "f2faa7c2ad67443f47635ea4a46f9ed3b97eca268946e86265ddb97537a1ffd8",
-        "fineart_action_protocol.py": "541e647916ba5a61781ccbfb632111806c16fba8e894d680892572f3039d0fee"
-      },
-      "split": "pilot_review_only; no train/eval split assigned",
-      "not_verified": [
-        "physical gripper execution",
-        "IK/collisions/control replay",
-        "task success",
-        "9B inference latency"
-      ],
-      "geometry_lock_sha256": "d4eab0443d3b5c0b19691669c777ff3e8ab669dc92e156a0a35a84cb3c6a0676"
-    }
-  },
-  "jsonl_numeric_roundtrip": {
-    "protocol_id": "fineart_ee_gripper_v2_candidate",
-    "source_manifest_sha256": "cac4bea3e531e14ea369565db4fb4ba338eb80fc0fb40b9ec736c80c609f0750",
-    "checker_sha256": "5724783b547834ad52aba6eb8bf6a202c867365c2eefb13ef51bf99f78572a1d",
-    "exports": [
-      {
-        "directory": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_gripper_v2/three_segments",
-        "jsonl_sha256": "69f9c4c02ca6568cabd75d32903a77e1a16d8d32f616c4ca8ec91824fb190026",
+      "numeric_roundtrip": {
+        "directory": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_mm_v3/three_segments",
+        "jsonl_sha256": "882e4930420ffb5432d3d2387c6d35c2551d434dc3a6767bba294153beb72580",
         "passed": 83,
         "failures": [],
         "endpoint_rounding_limits": {
-          "position_mm": 0.1,
-          "rotation_deg": 0.151,
-          "carriage_mm": 0.00500001
+          "position_mm": 0.09526279541628825,
+          "rotation_deg": 0.1502291841180525,
+          "carriage_mm": 0.0050000010000000004
         },
         "max_errors": {
           "path_max": {
@@ -285,7 +355,7 @@
             "carriage_mm": 0.0904314310848715
           },
           "endpoint_max": {
-            "position_mm": 0.08948382611191268,
+            "position_mm": 0.0894838261118626,
             "rotation_deg": 0.08194270373107271,
             "carriage_mm": 0.0049728911742568105
           }
@@ -295,56 +365,21 @@
           "closing": 69
         }
       },
-      {
-        "directory": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_gripper_v2/six_segments",
-        "jsonl_sha256": "603b2f71a6e5c4eeee9270c83c3faf1cac0b5895a09e3b3ac16dea6d84a7c324",
-        "passed": 95,
-        "failures": [],
-        "endpoint_rounding_limits": {
-          "position_mm": 0.1,
-          "rotation_deg": 0.151,
-          "carriage_mm": 0.00500001
-        },
-        "max_errors": {
-          "path_max": {
-            "position_mm": 0.08948382611191949,
-            "rotation_deg": 0.08133084395632628,
-            "carriage_mm": 0.004991169134154927
-          },
-          "endpoint_max": {
-            "position_mm": 0.08948382611191949,
-            "rotation_deg": 0.08133084395632628,
-            "carriage_mm": 0.004991169134154927
-          }
-        },
-        "grip_commands": {
-          "opening": 184,
-          "closing": 148
-        }
-      }
-    ],
-    "scope": "Serialized input + action -> numeric targets -> original rows/FK; not IK or hardware replay",
-    "status": "passed"
-  },
-  "swift_template_check": {
-    "status": "passed",
-    "protocol_id": "fineart_ee_gripper_v2_candidate",
-    "files": [
-      {
-        "path": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_gripper_v2/three_segments/candidates.jsonl",
-        "sha256": "69f9c4c02ca6568cabd75d32903a77e1a16d8d32f616c4ca8ec91824fb190026",
+      "swift_template": {
+        "path": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_mm_v3/three_segments/candidates.jsonl",
+        "sha256": "882e4930420ffb5432d3d2387c6d35c2551d434dc3a6767bba294153beb72580",
         "passed": 83,
         "failures": [],
         "tokens": {
           "assistant_json_tokens": {
-            "min": 135,
-            "median": 277.0,
-            "max": 336
+            "min": 132,
+            "median": 261.0,
+            "max": 321
           },
           "total_tokens": {
-            "min": 1659,
-            "median": 1799.0,
-            "max": 1860
+            "min": 1869,
+            "median": 1996.0,
+            "max": 2059
           },
           "image_tokens": {
             "min": 880,
@@ -352,52 +387,56 @@
             "max": 880
           },
           "supervised_tokens": {
-            "min": 141,
-            "median": 283.0,
-            "max": 342
+            "min": 138,
+            "median": 267.0,
+            "max": 327
           }
         }
       },
-      {
-        "path": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_gripper_v2/six_segments/candidates.jsonl",
-        "sha256": "603b2f71a6e5c4eeee9270c83c3faf1cac0b5895a09e3b3ac16dea6d84a7c324",
-        "passed": 95,
-        "failures": [],
-        "tokens": {
-          "assistant_json_tokens": {
-            "min": 209,
-            "median": 494.0,
-            "max": 661
-          },
-          "total_tokens": {
-            "min": 1740,
-            "median": 2023.0,
-            "max": 2191
-          },
-          "image_tokens": {
-            "min": 880,
-            "median": 880.0,
-            "max": 880
-          },
-          "supervised_tokens": {
-            "min": 215,
-            "median": 500.0,
-            "max": 667
-          }
+      "completion": {
+        "status": "data_path_verified",
+        "action_profile": {
+          "protocol_id": "ee_delta_mm_deg_v3",
+          "profile_id": "fineart_trossen_v1",
+          "encoding_profile_id": "fineart_standard_v1"
+        },
+        "robot_profile_sha256": "3c7fd45a51d6f919fe9431168e289ce882fa181e1584b2ea002b696e782714e7",
+        "exported": 83,
+        "files_sha256": {
+          "candidates.jsonl": "882e4930420ffb5432d3d2387c6d35c2551d434dc3a6767bba294153beb72580",
+          "roundtrip_check.json": "9ade7b2b5f466d49f14968ba9bd9cbfa7d9d1d40243acae31ee476a1b43eea5f",
+          "template_check.json": "05141f0800493a402fae2b09e5a8c48eb2f6a1141866610ba3d6ca40740372dc"
         }
       }
-    ],
-    "model_processor": "/opt/huawei/explorer-env/dataset/ag_models_nlp/Qwen3.5-0.8B",
-    "loaded_weights": false,
-    "max_length": 4096,
-    "swift_version": "4.7.0.dev0",
-    "transformers_version": "5.12.1",
-    "swift_commit": "7bbbe488b19f303c92ae62f60777e1d02eb893bd",
-    "not_verified": [
-      "exact 9B processor",
-      "inference latency",
-      "robot execution"
+    }
+  },
+  "migration_check": {
+    "status": "passed",
+    "previous_protocol": "fineart_ee_gripper_v2_candidate",
+    "new_protocol": "ee_delta_mm_deg_v3",
+    "variants": [
+      {
+        "variant": "six_segments",
+        "rows": 95,
+        "same_sample_ids": true,
+        "all_actions_equal_after_cm_to_mm": true,
+        "same_images_states_and_source_schedule": true
+      },
+      {
+        "variant": "three_segments",
+        "rows": 83,
+        "same_sample_ids": true,
+        "all_actions_equal_after_cm_to_mm": true,
+        "same_images_states_and_source_schedule": true
+      }
     ]
+  },
+  "orchestration_failure_check": {
+    "status": "passed",
+    "scenario": "empty exported data fails numeric check and stops before Swift",
+    "exit_code": 1,
+    "completion_marker_created": false,
+    "swift_stage_started": false
   },
   "source_rate_mismatches": [
     {
@@ -497,12 +536,18 @@
     }
   ],
   "representative_example": {
-    "path": "configs/fineart_fast_v2/example.jsonl",
-    "sha256": "22e4f99a809ceda8969869a3bb06ceb0767c3d72597a1d1f8b9640f578fa15a7",
-    "assistant_json_tokens": 308,
+    "path": "configs/fineart_fast_v3/example.jsonl",
+    "sha256": "655b7b59c5ec51308c54fc2c863753a6469c3ac70be26c9ce08a410bafb596b9",
+    "assistant_json_tokens": 292,
     "audit": {
       "status": "offline_candidate_not_training_or_controller_ready",
-      "protocol_id": "fineart_ee_gripper_v2_candidate",
+      "protocol_id": "ee_delta_mm_deg_v3",
+      "action_profile": {
+        "protocol_id": "ee_delta_mm_deg_v3",
+        "profile_id": "fineart_trossen_v1",
+        "encoding_profile_id": "fineart_standard_v1"
+      },
+      "robot_profile_sha256": "3c7fd45a51d6f919fe9431168e289ce882fa181e1584b2ea002b696e782714e7",
       "sample_id": "ep08365_f000253",
       "knots": [
         2,
@@ -544,7 +589,7 @@
         "right": {
           "max_position_mm": 2.5694758276400917,
           "max_rotation_deg": 0.5389675270120042,
-          "max_endpoint_position_mm": 0.06182225198364709,
+          "max_endpoint_position_mm": 0.06182225198364843,
           "max_endpoint_rotation_deg": 0.06069568738738104,
           "max_carriage_mm": 0.00952172398567086,
           "max_endpoint_carriage_mm": 0.004655174016953367
@@ -556,20 +601,20 @@
           "end_target_count": 2,
           "arms": {
             "left": {
-              "decoded_start_xyz_cm": [
-                15.40286990124811,
-                66.3526942902707,
-                15.077303501631711
+              "decoded_start_xyz_mm": [
+                154.0286990124811,
+                663.5269429027071,
+                150.77303501631712
               ],
-              "source_target_xyz_cm": [
-                15.252894350399194,
-                66.18292025424333,
-                15.079457318678418
+              "source_target_xyz_mm": [
+                152.52894350399194,
+                661.8292025424332,
+                150.7945731867842
               ],
-              "unrounded_delta_cm": [
-                -0.1499755508489159,
-                -0.1697740360273814,
-                0.0021538170467072515
+              "unrounded_delta_mm": [
+                -1.499755508489159,
+                -1.697740360273814,
+                0.021538170467072515
               ],
               "source_start_carriage_mm": 16.275864094495773,
               "decoded_start_carriage_mm": 16.28,
@@ -580,25 +625,25 @@
                 "rotate roll +0.4",
                 "rotate pitch -0.2",
                 "rotate yaw -1.0",
-                "move x -0.15",
-                "move y -0.17"
+                "move x -1.5",
+                "move y -1.7"
               ]
             },
             "right": {
-              "decoded_start_xyz_cm": [
-                0.3669037298394736,
-                22.49397592619277,
-                4.45962254186662
+              "decoded_start_xyz_mm": [
+                3.669037298394736,
+                224.93975926192772,
+                44.5962254186662
               ],
-              "source_target_xyz_cm": [
-                -0.9243746732190904,
-                22.182595117709127,
-                4.383359777610968
+              "source_target_xyz_mm": [
+                -9.243746732190903,
+                221.82595117709124,
+                43.83359777610968
               ],
-              "unrounded_delta_cm": [
-                -1.291278403058564,
-                -0.3113808084836467,
-                -0.07626276425565237
+              "unrounded_delta_mm": [
+                -12.91278403058564,
+                -3.113808084836467,
+                -0.7626276425565237
               ],
               "source_start_carriage_mm": 21.946191787719727,
               "decoded_start_carriage_mm": 21.95,
@@ -609,9 +654,9 @@
                 "rotate roll -0.4",
                 "rotate pitch -1.1",
                 "rotate yaw +1.1",
-                "move x -1.29",
-                "move y -0.31",
-                "move z -0.08"
+                "move x -12.9",
+                "move y -3.1",
+                "move z -0.8"
               ]
             }
           }
@@ -621,20 +666,20 @@
           "end_target_count": 4,
           "arms": {
             "left": {
-              "decoded_start_xyz_cm": [
-                15.25286990124811,
-                66.1826942902707,
-                15.077303501631711
+              "decoded_start_xyz_mm": [
+                152.5286990124811,
+                661.8269429027071,
+                150.77303501631712
               ],
-              "source_target_xyz_cm": [
-                15.053056630533753,
-                66.01792635935597,
-                15.012166676890265
+              "source_target_xyz_mm": [
+                150.53056630533754,
+                660.1792635935598,
+                150.12166676890266
               ],
-              "unrounded_delta_cm": [
-                -0.19981327071435517,
-                -0.16476793091473318,
-                -0.06513682474144633
+              "unrounded_delta_mm": [
+                -1.9981327071435517,
+                -1.6476793091473318,
+                -0.6513682474144633
               ],
               "source_start_carriage_mm": 16.275864094495773,
               "decoded_start_carriage_mm": 16.28,
@@ -645,26 +690,26 @@
                 "rotate roll +0.6",
                 "rotate pitch -0.3",
                 "rotate yaw -1.2",
-                "move x -0.20",
-                "move y -0.16",
-                "move z -0.07"
+                "move x -2.0",
+                "move y -1.6",
+                "move z -0.7"
               ]
             },
             "right": {
-              "decoded_start_xyz_cm": [
-                -0.9230962701605264,
-                22.183975926192772,
-                4.37962254186662
+              "decoded_start_xyz_mm": [
+                -9.230962701605264,
+                221.83975926192772,
+                43.7962254186662
               ],
-              "source_target_xyz_cm": [
-                -1.7631814231519418,
-                22.70593723329749,
-                4.877483920205222
+              "source_target_xyz_mm": [
+                -17.631814231519417,
+                227.0593723329749,
+                48.77483920205222
               ],
-              "unrounded_delta_cm": [
-                -0.8400851529914153,
-                0.521961307104718,
-                0.4978613783386022
+              "unrounded_delta_mm": [
+                -8.400851529914153,
+                5.2196130710471795,
+                4.978613783386023
               ],
               "source_start_carriage_mm": 21.952006965875626,
               "decoded_start_carriage_mm": 21.95,
@@ -675,9 +720,9 @@
                 "rotate roll +1.5",
                 "rotate pitch -0.7",
                 "rotate yaw -0.8",
-                "move x -0.84",
-                "move y +0.52",
-                "move z +0.50",
+                "move x -8.4",
+                "move y +5.2",
+                "move z +5.0",
                 "grip +0.01"
               ]
             }
@@ -688,20 +733,20 @@
           "end_target_count": 6,
           "arms": {
             "left": {
-              "decoded_start_xyz_cm": [
-                15.052869901248108,
-                66.0226942902707,
-                15.00730350163171
+              "decoded_start_xyz_mm": [
+                150.5286990124811,
+                660.226942902707,
+                150.0730350163171
               ],
-              "source_target_xyz_cm": [
-                14.850958755568913,
-                65.86506226664439,
-                14.937051081999215
+              "source_target_xyz_mm": [
+                148.50958755568914,
+                658.6506226664438,
+                149.37051081999215
               ],
-              "unrounded_delta_cm": [
-                -0.20191114567919555,
-                -0.15763202362631956,
-                -0.07025241963249662
+              "unrounded_delta_mm": [
+                -2.0191114567919555,
+                -1.5763202362631956,
+                -0.7025241963249662
               ],
               "source_start_carriage_mm": 16.275864094495773,
               "decoded_start_carriage_mm": 16.28,
@@ -712,26 +757,26 @@
                 "rotate roll +0.2",
                 "rotate pitch +0.2",
                 "rotate yaw -1.0",
-                "move x -0.20",
-                "move y -0.16",
-                "move z -0.07"
+                "move x -2.0",
+                "move y -1.6",
+                "move z -0.7"
               ]
             },
             "right": {
-              "decoded_start_xyz_cm": [
-                -1.7630962701605264,
-                22.703975926192772,
-                4.8796225418666195
+              "decoded_start_xyz_mm": [
+                -17.630962701605267,
+                227.03975926192774,
+                48.7962254186662
               ],
-              "source_target_xyz_cm": [
-                -2.5707258885648634,
-                22.569629454289576,
-                4.825919923672836
+              "source_target_xyz_mm": [
+                -25.707258885648635,
+                225.69629454289574,
+                48.259199236728364
               ],
-              "unrounded_delta_cm": [
-                -0.8076296184043371,
-                -0.13434647190319893,
-                -0.05370261819378358
+              "unrounded_delta_mm": [
+                -8.076296184043368,
+                -1.3434647190319893,
+                -0.5370261819378358
               ],
               "source_start_carriage_mm": 21.955344825983047,
               "decoded_start_carriage_mm": 21.96,
@@ -742,9 +787,9 @@
                 "rotate roll -0.6",
                 "rotate pitch +0.6",
                 "rotate yaw -2.0",
-                "move x -0.81",
-                "move y -0.13",
-                "move z -0.05",
+                "move x -8.1",
+                "move y -1.3",
+                "move z -0.5",
                 "grip +0.02"
               ]
             }
@@ -767,27 +812,54 @@
       },
       "quality_reasons": [],
       "export_line": 34,
-      "record_sha256": "564d79c793b2ff33785eaa1d1b7e593cf75e338c7bb71180af21821307336118"
+      "record_sha256": "943174f700d6f98463d826674c67882f692d0051a3584906afbe240dcd35ecc0"
     }
   },
-  "previous_pose_only_run": {
-    "commit": "58ffde718bedc0e541abc8883751611e300c968d",
-    "protocol": "fineart_ee_pose_v1_candidate",
-    "three_segment_exported": 46,
-    "issue": "Gripper held constant instead of encoding recorded opening/closing; superseded by v2."
+  "validation_tools_sha256": {
+    "check_fineart_action_roundtrip.py": "191573d91129d9151ba02236117743d45d3002984a5ffa231184457690041dee",
+    "check_fineart_fast_jsonl.py": "fb4a8dec503070164ea5777c0323b3806336580c324f0b95c43561a0cafbd474",
+    "run_fineart_fast_pipeline.sh": "ede2b954c8263aa584c01b7c1ca3a580619e94d13bf9f7db76982bcb7c75fb91"
+  },
+  "template_environment": {
+    "protocol_id": "ee_delta_mm_deg_v3",
+    "action_profile": {
+      "protocol_id": "ee_delta_mm_deg_v3",
+      "profile_id": "fineart_trossen_v1",
+      "encoding_profile_id": "fineart_standard_v1"
+    },
+    "robot_profile_sha256": "3c7fd45a51d6f919fe9431168e289ce882fa181e1584b2ea002b696e782714e7",
+    "model_processor": "/opt/huawei/explorer-env/dataset/ag_models_nlp/Qwen3.5-0.8B",
+    "loaded_weights": false,
+    "max_length": 4096,
+    "swift_version": "4.7.0.dev0",
+    "transformers_version": "5.12.1",
+    "swift_commit": "7bbbe488b19f303c92ae62f60777e1d02eb893bd",
+    "not_verified": [
+      "exact 9B processor",
+      "inference latency",
+      "robot execution"
+    ]
   },
   "tests": {
-    "action_protocol_and_conversion_unittests": 18,
-    "result": "passed"
+    "action_protocol_and_conversion_unittests": 21,
+    "result": "passed",
+    "extension_cases": [
+      "single named effector",
+      "0.25 mm grid rejects 0.30",
+      "profile-specific gripper range",
+      "unsupported capability",
+      "old protocol rejected",
+      "half-even and signed zero"
+    ]
   },
   "interpretation": [
-    "FAST input, pose, carriage actions, serialization and source-clock schedule are generated deterministically; no LLM labels or SLOW data are required.",
-    "95 source-valid windows all pass in the six-target baseline. The other 5 retain their original timestamp mismatch rejection; source data was not retimed or changed.",
-    "Three-segment compression retains 83 windows under the same 3 mm / 1 degree / 0.1 mm review limits. Its 12 rejects indicate compression error, not missing gripper labels.",
-    "Reading the complete-target JSONL back gives maximum errors of 0.089484 mm position, 0.081331 degree rotation and 0.004992 mm carriage, including rounded input state.",
-    "Opening and closing commands are both covered, and official mirrored carriage assignments match decoded millimetre targets converted back to metres.",
-    "All 178 exported records across the two variants pass Swift processing; the variants overlap and contain 95 distinct source windows.",
-    "Six-target outputs are longer (209-661 JSON tokens here); three segments use 135-336. Accuracy baseline and compression are kept separate.",
-    "EEF targets do not reconstruct the original joint branch without IK. Hardware execution, task success, actual 9B processor/latency and SLOW reasoning labels are outside this data-path check."
+    "Length fields and move/grip commands now use mm; rotations use deg. FineART move/rotate/grip quanta are 0.1 mm / 0.1 deg / 0.01 mm.",
+    "Decimal rounding is half-even; commands must lie on their configured grids. Robot and encoding IDs are included in model input; full configuration hashes are recorded in audit and summary.",
+    "All 95 complete-target rows and 83 compressed rows match the preceding v2 rows physically after unit conversion; images, state, gripper labels and schedules are unchanged.",
+    "The 5 source-clock mismatches remain isolated. Review thresholds remain 3 mm / 1 deg / 0.1 mm; they are separate from the frozen encoding grids.",
+    "The pipeline only writes pipeline_complete.json after export, numeric readback and Swift checks succeed. Empty exports stop before Swift and do not get a completion marker.",
+    "Profiles are reusable by the grammar/grid layer. The source converter remains FineART-specific and validates its declared frame, carriage semantics and range against the pinned official model.",
+    "Mechanical resolution, repeatability, deadband and controller frequency remain unknown; encoding precision does not claim these hardware properties.",
+    "Bulk production, episode-disjoint train/eval assignment, semantic event segmentation, SLOW labels and hardware replay have not been performed."
   ]
 }
