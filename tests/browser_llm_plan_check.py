@@ -1,4 +1,7 @@
 """Check the standalone LLM plan; requires Playwright and a Chromium install."""
+import base64
+import hashlib
+import json
 import os
 from pathlib import Path
 
@@ -39,12 +42,32 @@ def run():
         assert page.locator('#wm-source-table tbody tr:visible').count() == 6
         assert page.locator('#datasets a[href="https://huggingface.co/datasets/tencent/Hy-Embodied-0.5-VLA-Data"]').count() >= 1
 
-        page.evaluate('location.hash = "history-example"')
-        page.wait_for_function('document.getElementById("history-example").open')
-        assert 'executed_prefix' in page.locator('#history-example').inner_text()
+        fixture = json.loads((ROOT / 'configs/fineart_fast_v0/example.json').read_text())
+        frames = page.locator('.camera-grid img')
+        assert frames.count() == 4
+        page.wait_for_function('Array.from(document.querySelectorAll(".camera-grid img")).every(img => img.naturalWidth === 640 && img.naturalHeight === 360)')
+        for i, expected in enumerate(fixture['student_input']['images']):
+            assert frames.nth(i).get_attribute('data-camera') == expected['camera']
+            src = frames.nth(i).get_attribute('src')
+            assert src.startswith('data:image/jpeg;base64,')
+            assert hashlib.sha256(base64.b64decode(src.split(',', 1)[1])).hexdigest() == expected['sha256']
+        page.locator('.camera-grid').screenshot(path='/tmp/wm-llm-plan-real-frames.png')
+        page.locator('.frame-open').first.click()
+        assert page.locator('#frame-viewer').evaluate('(el) => el.open')
+        assert page.locator('#frame-viewer img').get_attribute('src') == frames.first.get_attribute('src')
+        page.keyboard.press('Escape')
+        assert not page.locator('#frame-viewer').evaluate('(el) => el.open')
+
+        page.evaluate('location.hash = "sample-source"')
+        page.wait_for_function('document.getElementById("sample-source").open')
+        assert '8365' in page.locator('#sample-source').inner_text()
+        assert page.locator('#sample-processing-table tbody tr').count() == 6
+        assert 'move x -2.94' in page.locator('#sample-conversion').inner_text()
         assert '<IMAGE_4>' in page.locator('#examples').inner_text()
         assert '<think></think>' in page.locator('#examples').inner_text()
-        page.locator('#history-example summary').click()
+        response = json.loads(page.locator('#sample-output').inner_text().split('</think>', 1)[1])
+        assert response['progress'] == fixture['assistant_target']['progress']
+        page.locator('#sample-source summary').click()
 
         page.locator('#wm-source-search').fill('Honey')
         page.evaluate('window.dispatchEvent(new Event("beforeprint"))')
@@ -52,7 +75,8 @@ def run():
         assert page.locator('#wm-source-table tbody tr[hidden]').count() == 0
         page.evaluate('window.dispatchEvent(new Event("afterprint"))')
         assert page.locator('#wm-source-table tbody tr[hidden]').count() == 5
-        assert not page.locator('#history-example').evaluate('(el) => el.open')
+        assert not page.locator('#sample-source').evaluate('(el) => el.open')
+        assert not page.locator('#raw-sample-fields').evaluate('(el) => el.open')
         page.locator('#wm-source-search').fill('')
 
         page.set_viewport_size({'width': 390, 'height': 844})
@@ -66,17 +90,25 @@ def run():
         page.evaluate('location.hash = "overview"')
         page.wait_for_timeout(150)
         page.screenshot(path='/tmp/wm-llm-plan-mobile-overview.png')
+        page.evaluate('location.hash = "examples"')
+        page.screenshot(path='/tmp/wm-llm-plan-mobile-example.png')
+        page.locator('.frame-open').last.click()
+        assert page.locator('#frame-viewer').evaluate('(el) => el.open')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.screenshot(path='/tmp/wm-llm-plan-mobile-zoom.png')
+        page.locator('#frame-close').click()
 
         no_js = browser.new_page(java_script_enabled=False, viewport={'width': 390, 'height': 844})
         no_js.goto(PLAN.as_uri())
         assert no_js.locator('#wm-source-table tbody tr').count() == 6
         assert no_js.evaluate('document.documentElement.scrollWidth <= innerWidth')
-        no_js.locator('#history-example summary').click()
-        assert no_js.locator('#history-example').evaluate('(el) => el.open')
+        assert no_js.locator('.camera-grid img').count() == 4
+        no_js.locator('#raw-sample-fields summary').click()
+        assert no_js.locator('#raw-sample-fields').evaluate('(el) => el.open')
         assert not errors, errors
         assert not any(url.startswith(('https://', 'http://')) for url in requests), requests
         browser.close()
-        print('LLM plan passed: offline image, five sections, six-source filtering, prompt/history examples, print state, desktop/mobile and no-JS.')
+        print('LLM plan passed: five sections, six-source filtering, four exact source frames and zoom, real example/conversion, print state, desktop/mobile and no-JS.')
 
 
 if __name__ == '__main__':
