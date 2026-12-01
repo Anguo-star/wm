@@ -64,7 +64,9 @@ python wm_data.py plan --config datasets.lock.json --all-datasets --out wm_audit
 
 当前范围是已下载 FineART 的 100 个试制窗口。数据准备与动作处理分开；现有 FAST 动作标签与导出由脚本确定性处理，不调用大模型。唯一方案 HTML 保留主图和真实示例，本节记录可执行管线。
 
-**起步采用 nanoAstra 式短序列闭环。** FAST 空 think；SLOW 只加 state / forecast / check，两者都输出 progress + steps。运行端配置 max_steps（起始 3），模型选择实际步数；执行完短批次再观察，失败跳过剩余步骤。历史先保留最近一轮真实反馈，长期记忆、异步调度和 RL 验证服务留作扩展。详见[统一方案](../../reports/nanoastra_fineart_semantic_world_model_roadmap.html#structured-contract)。
+**第一步仅训练 FAST ACT，不等待新增语义标注。** 动作由脚本转换，progress 使用当前有效子任务。后续以独立 JSONL 问答加入 DESCRIBE（真实画面→当前状态）、PREDICT（当前画面+指定动作→未来状态）、COMPARE（真实前后画面→变化）；FAST / SLOW 是各任务的回答方式，预测不必写 think。共享机器人/状态定义，按任务选择输出格式；不能全部使用动作专用 system。同源任务变体按 episode 统一划分，未来图只对预测任务禁止作为输入。
+
+**起步采用 nanoAstra 式短序列闭环。** 动作任务中 FAST 空 think，SLOW 可加 state / forecast / check，两者都输出 progress + steps。运行端配置 max_steps（起始 3），模型选择实际步数；执行完短批次再观察，失败跳过剩余步骤。历史先保留最近一轮真实反馈，长期记忆、异步调度和 RL 验证服务留作扩展。详见[统一方案](../../reports/nanoastra_fineart_semantic_world_model_roadmap.html#structured-contract)。
 
 当前导出器仍用固定窗口和输入 step_ticks 做数值诊断；可变步数训练需先做语义切段，将输入固定时序列表改成步数上限，源时长留在审计中。批量生产仍关闭。未来画面只作为离线目标或真实后续轮次；示教回放不能伪造成模型执行成功。FineART.action 是原始关节位置目标，我们的 steps 是转换后的文本动作。
 

@@ -32,7 +32,7 @@ html{scroll-padding-top:24px}
 <section id="design"><span class="section-no">02 / FAST &amp; SLOW</span><h2>起步方案：短动作序列 + 真实反馈</h2>
 <div class="loop">当前画面、状态、任务与最近一轮反馈 → FAST / SLOW → 一小批动作 → 执行 → 新画面与结果 → 下一轮</div>
 <p id="nanoastra-baseline">借鉴 <a href="https://github.com/Hugo-AGI/nanoAstra/blob/5a99fb76664c51df95843fda4fa6cbd69e7edc12/nanoastra/agent.py">nanoAstra 的短序列闭环</a>。一次完成局部片段，再观察和决策，不要求一轮输出完整任务。起步使用普通顺序执行；失败或无效动作使本批剩余步骤跳过。</p>
-<div class="route-grid"><div class="card"><h3>FAST · 执行与纠偏</h3><p>空 think，直接输出 progress + steps。输入可带最近一轮真实动作与反馈；下一轮依据新画面调整。快思考也可以是多轮交互。</p></div><div class="card slow"><h3>SLOW · 一轮内推演</h3><p>think 保留 state（当前判断）、forecast（逐步预期）、check（执行后检查项）。推演期间没有新画面，动作输出与 FAST 相同。需要分析失败或不确定情况时使用，之后可恢复 FAST。</p></div></div>
+<div class="route-grid"><div class="card"><h3>FAST · 直接回答</h3><p>空 think，直接回答当前任务；动作任务输出 progress + steps，状态问答输出结构化状态。第一步仅训练 FAST 动作预测。真实反馈可作为下一轮输入。</p></div><div class="card slow"><h3>SLOW · 推演后回答</h3><p>在已有信息上推演后回答所请求的任务；动作任务可用 state / forecast / check，再输出相同动作格式。轮内没有新画面。未来状态预测也可以用 FAST，不必强制写长 think。</p></div></div>
 <div id="structured-contract" class="card"><h3>已选定的起步规则</h3><div class="table-wrap"><table><thead><tr><th>问题</th><th>本方案的选择</th></tr></thead><tbody>
 <tr><td>一次几步？</td><td>运行端配置 max_steps，起始默认 3；模型输出 1 到上限之间的步数，可提前结束，不凑满。3 是可调整配置，不是最优结论或固定标签长度。</td></tr>
 <tr><td>什么算一步？</td><td>一个连贯动作段，如靠近、闭合夹爪、抬升；同一步双臂并行。多个 move / rotate 字符串可组成一次运动，底层规划器负责连续轨迹。</td></tr>
@@ -42,8 +42,15 @@ html{scroll-padding-top:24px}
 <tr><td>逐步验证放哪里？</td><td>离线保留每段前后画面、记录状态及段内轨迹。机器人数字由脚本处理，物体关系和结果后续补标。未审阅模型标注属于伪标签。起步不要求在线逐步调用验证模型。</td></tr>
 </tbody></table></div><p class="note">这是起步方案选择，尚不表示语义切段、新输入模板与真机执行器已经实现。现有 100 个窗口只验证动作通路。长期记忆、多候选反事实、异步调度和 RL 字段奖励留作扩展，不作为起步要求。</p>
 <details><summary>nanoAstra 的动作与流式执行机制</summary><p>训练侧按子任务、夹爪变化、停顿、转向和大幅旋转切语义步；当前观测对应 progress 和有序 steps。公开论文与推理代码未规定每次必须相同步数，也未公开精确训练序列长度采样规则。<a href="https://arxiv.org/html/2611.29338v1">论文 §2.1</a>。</p>
-<p>普通模式等待完整回复后依次执行，再观察。流式模式让完整 step 到达后开始执行；回复已完整生成、剩余不超过 2 步等条件满足时，取新观测，将剩余动作作为固定前缀继续生成。2 是重叠窗口上限，不是输出步数。<a href="https://github.com/Hugo-AGI/nanoAstra/blob/5a99fb76664c51df95843fda4fa6cbd69e7edc12/nanoastra/streaming.py">streaming.py</a> · <a href="https://github.com/Hugo-AGI/nanoAstra/blob/5a99fb76664c51df95843fda4fa6cbd69e7edc12/nanoastra/steps.py">steps.py</a>。</p><p>我们起步复用普通闭环，显式未来预测只放 SLOW。多轮是真实交互，FAST / SLOW 是轮内模式，两者可以组合。</p></details></div>
-<p class="note">先做 FAST SFT，同时保留逐步后续证据供 SLOW 使用。动作编码已固定，批量数据生产尚未开启。CPT 与流式优化按实际需要安排。</p></section>
+<p>普通模式等待完整回复后依次执行，再观察。流式模式让完整 step 到达后开始执行；回复已完整生成、剩余不超过 2 步等条件满足时，取新观测，将剩余动作作为固定前缀继续生成。2 是重叠窗口上限，不是输出步数。<a href="https://github.com/Hugo-AGI/nanoAstra/blob/5a99fb76664c51df95843fda4fa6cbd69e7edc12/nanoastra/streaming.py">streaming.py</a> · <a href="https://github.com/Hugo-AGI/nanoAstra/blob/5a99fb76664c51df95843fda4fa6cbd69e7edc12/nanoastra/steps.py">steps.py</a>。</p><p>我们起步复用普通动作闭环。ACT / DESCRIBE / PREDICT / COMPARE 是任务类型，FAST / SLOW 是回答方式，多轮是真实交互；三者不要混为一谈。</p></details></div>
+<div id="multitask-sft"><h3>同一模型，不同问答任务</h3><div class="table-wrap"><table><thead><tr><th>任务</th><th>模型输入</th><th>监督答案</th></tr></thead><tbody>
+<tr><td>ACT · 做什么</td><td>当前画面、状态、任务与可用历史</td><td>progress + steps</td></tr>
+<tr><td>DESCRIBE · 看到了什么</td><td>所询问时刻的真实画面与状态</td><td>结构化当前状态</td></tr>
+<tr><td>PREDICT · 做后会怎样</td><td>当前画面、状态、指定动作与预测范围；不含未来画面</td><td>由对应真实后续证据构造的逐步状态或变化标签</td></tr>
+<tr><td>COMPARE · 实际变了什么</td><td>真实前后画面，及已有的实际执行记录</td><td>结构化变化与结果</td></tr>
+</tbody></table></div><p>各任务分别构造 messages + images JSONL，标签可用后混合 SFT；机器人说明与状态字段共用，按任务选择输出格式。动作回答后，没有新图却追问结果，属于预测；提供执行后的真实图再追问，属于理解或变化解读。不能把所有任务都套用“只输出动作”的 system。</p>
+<p class="note">第一步只做 FAST ACT：动作由脚本转换，progress 沿用当前有效子任务，不等待新增大模型标注。后续补状态理解、未来预测与 SLOW 数据；不是每类任务都必须先做快慢两版。机器人几何量可计算，物体关系和结果需要画面标注，未经复核的模型标签保留为伪标签。预测样本不能看到未来图；同一图可以作为其自身时刻的理解任务输入。所有同源问答和多轮样本按 episode 放在同一数据划分。</p></div>
+<p class="note">本次明确数据路线，尚未新增语义训练标签或启动批量生产。当前语义切段与可变步数输入仍待适配；CPT 和流式优化按需安排。</p></section>
 <section id="datasets"><span class="section-no">03 / DATA SOURCES</span><h2>数据清单</h2><p>FineART 是我们的起点；其余是 nanoAstra 使用的原始数据来源。先用已有数据，无需等齐所有来源。</p>
 <div class="toolbar"><label for="wm-source-search">筛选</label><input id="wm-source-search" type="search" placeholder="数据名或用途"><span id="wm-source-count" aria-live="polite">6 / 6 项</span></div>
 <div class="table-wrap"><table id="wm-source-table"><thead><tr><th>数据</th><th>用途</th><th>官方入口</th><th>nanoAstra 论文用量</th></tr></thead><tbody>
@@ -55,7 +62,7 @@ html{scroll-padding-top:24px}
 <tr><td>HY-UMI</td><td>手持 UMI 采集，补充真实操作覆盖。</td><td><a href="https://huggingface.co/datasets/tencent/Hy-Embodied-0.5-VLA-Data">tencent/Hy-Embodied-0.5-VLA-Data</a></td><td>1,332.5 h</td></tr>
 </tbody></table></div><p class="note">用量来自 <a href="https://arxiv.org/html/2611.29338v1">nanoAstra 论文</a>，不等于上述仓库的完整规模；官方未公开精确训练 episode 清单，AgiBot 等入口也不代表已确认其具体训练版本。下载由你自行处理。</p></section>
 <section id="data-plan"><span class="section-no">04 / DATA CONSTRUCTION</span><h2>同一条真实轨迹，构造快慢两类监督</h2>
-<div class="pipeline"><div><b>读取与对齐</b><p>按时间对齐四视角、机器人状态、动作和当前有效子任务，保留来源及真实历史。FineART 有子任务描述，没有每帧完整视觉描述。</p></div><div><b>动作与语义</b><p>动作数值从原始轨迹确定性计算。借鉴 nanoAstra：用本机 FK 转末端轨迹，按抓放、停顿、转向和子任务边界切语义段，再拟合短动作原语。</p></div><div><b>快慢共享</b><p>FAST 使用当前输入与动作标签；SLOW 复用真实后续观测，补充动作后果、证据和选择依据。未来帧只用于监督，不进入当前输入。</p></div></div>
+<div class="pipeline"><div><b>读取与对齐</b><p>按时间对齐四视角、机器人状态、动作和当前有效子任务，保留来源及真实历史。FineART 有子任务描述，没有每帧完整视觉描述。</p></div><div><b>动作与语义</b><p>动作数值从原始轨迹确定性计算。借鉴 nanoAstra：用本机 FK 转末端轨迹，按抓放、停顿、转向和子任务边界切语义段，再拟合短动作原语。</p></div><div><b>快慢共享</b><p>同一轨迹可构造动作、状态理解、未来预测及变化解读问答。未来帧对预测任务仅作标签证据；对该时刻的理解任务可作输入。SLOW 后续补有依据的推演。</p></div></div>
 <div class="table-wrap"><table><thead><tr><th>内容</th><th>如何构造</th></tr></thead><tbody>
 <tr><td>动作标签</td><td>保留完整关节轨迹作为依据；优先验证“末端平移/旋转 + 夹爪”的语义动作段。压缩要保留接触与抓放时序，不能只比较文本变短多少。</td></tr>
 <tr><td>大模型标注</td><td>补充当前场景、动作意图、可见变化与结果证据；动作数值由代码计算。人类子任务文本表示意图，不能直接当作成功结果。</td></tr>
