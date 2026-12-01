@@ -67,6 +67,10 @@ def run():
         assert '<think></think>' in page.locator('#examples').inner_text()
         response = json.loads(page.locator('#sample-output').inner_text().split('</think>', 1)[1])
         assert response['progress'] == fixture['assistant_target']['progress']
+        slow = page.locator('#slow-output').inner_text()
+        assert len(slow.split('</think>', 1)[0].removeprefix('<think>').strip()) > 0
+        assert json.loads(slow.split('</think>', 1)[1]) == response
+        assert '不作为训练标签' in page.locator('#slow-example').inner_text()
         page.locator('#sample-source summary').click()
 
         page.locator('#wm-source-search').fill('Honey')

@@ -60,6 +60,31 @@ python wm_data.py plan --config datasets.lock.json --all-datasets --out wm_audit
 
 `all` 选择全部指定范围，`fixed` 选择配置列出的文件，`filtered` 选择全部匹配完整文件，`budget` 在上限内确定性选择完整分片，`inventory` 只登记完整范围。预算含必要标注，不是实际容量。归档选择只是下载粒度；训练时仍要按成员、split、时间段和任务过滤。
 
+## FineART 末端动作转换
+
+[`convert_fineart_actions.py`](convert_fineart_actions.py) 是数据构造流程中的一个处理步骤：复用 `build_fineart_pilot.py` 输出的单条 `sample.json`（包括已抽好的当前图片），将关节目标转换成末端动作候选。它不负责下载、抽帧、语义分段选点或大模型打标。
+
+从仓库根目录运行，使用 [geometry 环境依赖](../../environments/geometry/requirements.lock)：
+
+```bash
+WM_RUNTIME=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime
+"$WM_RUNTIME/envs/geometry-py311/bin/python" tools/data/convert_fineart_actions.py \
+  --sample "$WM_RUNTIME/data/processed/fineart_pilot100_v1/representative_sample.json" \
+  --assets "$WM_RUNTIME/assets/fineart_geometry_20261130" \
+  --knots 6 \
+  --out "$WM_RUNTIME/data/processed/fineart_ee_conversion_review"
+```
+
+`--knots 6` 将前 6 个动作目标压成一段；`--knots 3 6` 分成两段。选点由调用者提供，后续语义分段可复用相同接口。输出目录必须是新目录，避免覆盖已审阅样本。
+
+- `example.json`：当前输入与 FAST 候选输出；不是正式训练发布文件。
+- `assistant.json`：紧凑动作 JSON，不手写模型模板的空 think 标记。
+- `audit.json`：每段起点、目标、未舍入位移、编码后误差及源文件/代码哈希。原始关节数据保留在输入样本中，不反向改写。
+
+CLI 校验原始 Parquet、通道顺序、来源版本、当前图片哈希和时间，并过滤未来子任务。`convert_sample` 是可复用数值入口；`pose_commands` / `apply_commands` 负责编码和解析，`encode_segments` 负责分段与误差计算。
+
+单位固定为平移 cm、旋转 deg；旋转在 world 轴上依次作用，后续段以已解码的前段目标为起点。当前仅支持 move / rotate / wait，夹爪保持并报告相应误差；XYZ 欧拉角奇异点会明确报错。误差按线性平移和姿态插值估算，不代表 IK、控制器路径、接触或任务成功已验证。SLOW 的 think 标注由后续语义标注步骤负责，本脚本不生成推理标签。
+
 ## 自有清单和本地统计
 
 ### FineART 本地内容抽检

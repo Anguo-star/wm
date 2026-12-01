@@ -67,7 +67,7 @@ html{scroll-padding-top:24px}
 <tr><td><code>language_events = []</code>；无已验证重试结果</td><td>本候选不输入示教前段，也不生成尝试记录；显式保留历史不可用状态。</td><td>User 的 <code>history</code> 为空</td></tr>
 </tbody></table></div>
 <p class="note">原始索引和时间戳用于对齐与追溯；未来图片、完整语言时间线及相机标定参数未传给模型。本条没有调用大模型打标：图片、任务与子任务文本来自数据，状态和动作数值由代码转换；机器人说明和输出协议由我们定义。这次采用固定窗口压缩，尚不是按抓放、转向等事件完成的语义分段。</p>
-<h3>实际数值：右臂如何得到 move x -2.94</h3><pre class="conversion" id="sample-conversion">当前右末端 FK(state 第 253 帧) = [0.366904, 22.493976, 4.459623] cm
+<h3>实际数值：右臂如何得到 move x -2.94</h3><p class="note">由 <a href="../tools/data/convert_fineart_actions.py">FineART 动作转换脚本</a> 确定性计算；完整数值与来源见 <a href="experiments/fineart_action_conversion.json">转换记录</a>。调用方式在 <a href="../tools/data/README.md#fineart-末端动作转换">工具说明</a> 中。</p><pre class="conversion" id="sample-conversion">当前右末端 FK(state 第 253 帧) = [0.366904, 22.493976, 4.459623] cm
 目标右末端 FK(action 第 258 帧) = [-2.570726, 22.569629, 4.825920] cm
 目标 − 当前 = [-2.937630, 0.075654, 0.366297] cm
 保留两位小数 → move x -2.94 / move y +0.08 / move z +0.37</pre>
@@ -139,7 +139,37 @@ history:
   ]
 }</pre>
 <p class="key">以本地 Qwen3.5-0.8B tokenizer 计，<strong>输出 JSON：793 → 110 token，减少约 86%。</strong>压成一段后，按线性平移与姿态插值估算，片段内最大偏差为 <strong>5.01 mm / 2.07°</strong>。这说明能缩短输出，尚不能证明抓取效果不受影响。</p>
-<p class="note"><code>progress</code> 沿用人工子任务意图“把右侧蓝色积木放进黄色盒子”，不表示已完成。本段候选保持夹爪，单侧滑块最大偏差约 0.031 mm。0.2 秒是源轨迹窗口，不是控制器执行时长承诺。空 think 由训练模板处理；本条尚未构造 SLOW 标签。</p>
+<p class="note"><code>progress</code> 沿用人工子任务意图“把右侧蓝色积木放进黄色盒子”，不表示已完成。本段候选保持夹爪，单侧滑块最大偏差约 0.031 mm。0.2 秒是源轨迹窗口，不是控制器执行时长承诺。空 think 由训练模板处理；本条尚无经过验证的 SLOW 标签，下方仅展示推演格式。</p>
+<div id="slow-example"><h3>SLOW · 同一观测下的推演示例</h3><p class="note"><strong>以下 think 为人工撰写的格式示例，尚未验证，不作为训练标签。</strong>它基于当前四视角和已构造候选动作说明预测、选择与反馈；没有用未来画面编造成功结果。动作数值复用上方真实轨迹候选。</p><pre id="slow-output">&lt;think&gt;
+当前右腕画面中，蓝色积木位于夹爪附近，尚不能确认已夹住。
+直接闭合可能夹空；候选动作先调整右末端的位置与朝向，暂保持夹爪。
+该候选沿 world x 负方向移动约 2.94 cm，并小幅改变高度和姿态；
+它可能改变积木与夹爪的相对位置，但仅凭当前图像不能确认一定改善对齐。
+选择先调整再复查；执行后用新画面判断是否对准，再决定是否闭合。
+&lt;/think&gt;
+{
+  &quot;progress&quot;: &quot;Put the right blue block into the yellow bin&quot;,
+  &quot;steps&quot;: [
+    {
+      &quot;left&quot;: [
+        &quot;rotate roll +1.2&quot;,
+        &quot;rotate pitch -0.3&quot;,
+        &quot;rotate yaw -3.2&quot;,
+        &quot;move x -0.55&quot;,
+        &quot;move y -0.49&quot;,
+        &quot;move z -0.14&quot;
+      ],
+      &quot;right&quot;: [
+        &quot;rotate roll +0.5&quot;,
+        &quot;rotate pitch -1.3&quot;,
+        &quot;rotate yaw -1.7&quot;,
+        &quot;move x -2.94&quot;,
+        &quot;move y +0.08&quot;,
+        &quot;move z +0.37&quot;
+      ]
+    }
+  ]
+}</pre></div>
 <details id="sample-source"><summary>样本来源与测量口径</summary><p class="note">FineART episode 8365，当前帧 253；动作来源帧 253–258。图片为已下载视频解码的原始 640 × 360 帧，未叠加预测或投影标记。本候选只使用当前观测，没有已验证的执行尝试历史。</p><p class="note">token 使用本地 Qwen3.5-0.8B tokenizer，以紧凑 JSON 计数，不含空 think 和结束符。误差基于固定分段的插值诊断，未做控制器回放或 9B 时延测量。原始关节增量对照见 <a href="../configs/fineart_fast_v0/example.json">关节样例</a>。</p></details>
 </section>
 </main><footer><p>方法来源：<a href="https://github.com/Hugo-AGI/nanoAstra">nanoAstra 代码</a> · <a href="https://arxiv.org/html/2611.29338v1">论文</a> · <a href="https://huggingface.co/Hugo-AGI/nanoAstra">公开权重</a> · <a href="https://huggingface.co/datasets/lerobot/FineART">FineART 数据</a></p><p>本页只维护核心方案。<a href="../environments/swift/README.md">环境与启动</a>、<a href="experiments/fineart_geometry_check.json">几何验证记录</a>独立保存，具体执行按需逐项安排。</p></footer>
