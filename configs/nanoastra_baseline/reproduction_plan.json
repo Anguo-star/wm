@@ -1,5 +1,5 @@
 {
-  "status": "action_encoding_frozen; structured_context_prediction_verification_design_pending",
+  "status": "action_encoding_frozen; minimal_starting_design_specified; implementation_pending",
   "bulk_data_production_enabled": false,
   "final_protocol_frozen": false,
   "primary_direction": "nanoAstra method reproduction; retain joint-v0 as diagnostic control",
@@ -110,51 +110,38 @@
   "action_protocol_rules_frozen": true,
   "action_encoding_frozen": true,
   "structured_design": {
-    "status": "core_design_draft_not_implemented",
-    "required_before_bulk_production": true,
+    "status": "minimal_design_specified_not_runtime_implemented",
     "canonical_document": "reports/nanoastra_fineart_semantic_world_model_roadmap.html#structured-contract",
-    "scope": [
-      "system contract and robot capabilities",
-      "task and current observations with evidence",
-      "actual attempt history and execution feedback",
-      "action-conditioned semantic state changes",
-      "shared executable action protocol",
-      "independent outcome verification and supervision masks"
+    "baseline": "nanoAstra short-sequence closed loop",
+    "default_max_steps": 3,
+    "step_count": "runtime sets configurable maximum; model chooses actual length and may stop early; never pad",
+    "step_unit": "coherent motion segment; concurrent arms; not a command string or a control tick",
+    "execution": "execute a short batch then observe; failed/invalid step skips remaining steps; end batch before a later action depends on unknown outcome",
+    "FAST": "empty think; progress + steps; most recent real feedback if available",
+    "SLOW": "think has state, forecast, check; forecast entries correspond to steps; unknown is null; same action body; no new observations within a reply",
+    "multi_turn": "interaction turns and thinking mode are independent; real history only; demonstration replay is not a model-policy execution log",
+    "data_per_step": [
+      "source action interval",
+      "before/after frame and video PTS",
+      "recorded states",
+      "action label",
+      "structured outcome annotation and evidence when available"
     ],
-    "principles": [
-      "separate observations, inferences, predictions and verified outcomes",
-      "define field types, units, frames, time anchors, entity IDs, provenance and unknown values",
-      "keep model inputs causal; future observations are offline targets or later-turn feedback",
-      "verify only observable fields using evidence independent of the prediction",
-      "separate commanded targets from measured results and task success",
-      "retain compact task-relevant state and predicted changes; do not require image generation",
-      "share causal input and action semantics across FAST and SLOW",
-      "version core schema, robot profiles and task predicate extensions"
+    "verification": "offline per-step GT does not require online per-step VLM calls; unreviewed model annotations remain pseudo labels; different generated actions have no recorded counterfactual GT",
+    "source_semantics": "FineART.action is raw 14D position targets; steps is converted text; equal next-state columns do not establish independent sensor feedback",
+    "legacy_example": "fixed 0.2 s diagnostic; variable-length training must replace input step_ticks with max_steps and retain source timing in audit",
+    "deferred": [
+      "long-term object memory service",
+      "multiple counterfactual candidates",
+      "asynchronous scheduling",
+      "online field verifiers",
+      "RL rewards"
     ],
-    "still_to_define": [
-      "field schemas and predicate vocabulary",
-      "evidence availability and uncertainty representation",
-      "prediction horizon and linkage to candidate actions",
-      "verifier implementations, tolerances, masks and reward aggregation",
-      "FAST/SLOW rendering, token budgets and representative causal examples"
-    ],
-    "related_sources": [
-      {
-        "name": "nanoAstra",
-        "url": "https://github.com/Hugo-AGI/nanoAstra/blob/5a99fb76664c51df95843fda4fa6cbd69e7edc12/nanoastra/prompt.py",
-        "coverage": "robot/context/state/result templates and progress+steps; no explicit future-state verification schema in this prompt"
-      },
-      {
-        "name": "ECoT",
-        "url": "https://embodied-cot.github.io/",
-        "code": "https://github.com/MichalZawalski/embodied-CoT",
-        "coverage": "grounded reasoning labels for task, plan, subtask, movement, gripper position and object boxes"
-      },
-      {
-        "name": "SayPlan",
-        "url": "https://sayplan.github.io/",
-        "coverage": "structured scene graphs and simulated feasibility feedback for planning"
-      }
+    "implementation_remaining": [
+      "semantic segmentation",
+      "variable-length input adaptation",
+      "SLOW annotation",
+      "execution adapter"
     ]
   }
 }

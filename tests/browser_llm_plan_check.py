@@ -77,6 +77,24 @@ def run():
         assert len(slow.split('</think>', 1)[0].removeprefix('<think>').strip()) > 0
         assert json.loads(slow.split('</think>', 1)[1]) == response
         assert '不作为训练标签' in page.locator('#slow-example').inner_text()
+        evidence = [json.loads(line) for line in
+                    (ROOT / 'reports/experiments/fineart_step_evidence.jsonl').read_text().splitlines()]
+        assert len(evidence) == 3
+        page.locator('#step-evidence summary').click()
+        page.wait_for_function('Array.from(document.querySelectorAll("#step-evidence img")).every(img => img.naturalWidth === 640)')
+        page.locator('#step-evidence .frame-open').first.click()
+        assert page.locator('#frame-viewer').evaluate('(el) => el.open')
+        page.keyboard.press('Escape')
+        page.locator('#step-evidence summary').click()
+        assert page.locator('#step-evidence img').count() == 12
+        for record in evidence:
+            assert record['after']['frame_index'] == record['action_frame_range_inclusive'][1] + 1
+            for view in record['after']['images']:
+                src = page.locator('#' + view['html_image_id']).get_attribute('src')
+                assert hashlib.sha256(base64.b64decode(src.split(',', 1)[1])).hexdigest() == view['sha256']
+        think = json.loads(slow.split('</think>', 1)[0].removeprefix('<think>').strip())
+        assert set(think) == {'state', 'forecast', 'check'}
+        assert [entry['step_index'] for entry in think['forecast']] == [0, 1, 2]
         page.locator('#sample-source summary').click()
 
         page.locator('#wm-source-search').fill('Honey')
@@ -102,7 +120,7 @@ def run():
         page.screenshot(path='/tmp/wm-llm-plan-mobile-overview.png')
         page.evaluate('location.hash = "examples"')
         page.screenshot(path='/tmp/wm-llm-plan-mobile-example.png')
-        page.locator('.frame-open').last.click()
+        page.locator('.camera-grid .frame-open').last.click()
         assert page.locator('#frame-viewer').evaluate('(el) => el.open')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.screenshot(path='/tmp/wm-llm-plan-mobile-zoom.png')

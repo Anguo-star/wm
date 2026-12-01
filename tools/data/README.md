@@ -64,9 +64,9 @@ python wm_data.py plan --config datasets.lock.json --all-datasets --out wm_audit
 
 当前范围是已下载 FineART 的 100 个试制窗口。数据准备与动作处理分开；现有 FAST 动作标签与导出由脚本确定性处理，不调用大模型。唯一方案 HTML 保留主图和真实示例，本节记录可执行管线。
 
-**仅动作协议与编码档位已固定，整体数据协议尚未定版，批量生产关闭。** 系统上下文、环境事实与证据、真实尝试历史、动作条件下的未来状态预测及字段核验属于造数前的核心设计，见[统一方案中的结构化协议草案](../../reports/nanoastra_fineart_semantic_world_model_roadmap.html#structured-contract)。现有 system 文本和手工 SLOW 示例仍是动作通路样例，不是这套完整协议的实现。
+**起步采用 nanoAstra 式短序列闭环。** FAST 空 think；SLOW 只加 state / forecast / check，两者都输出 progress + steps。运行端配置 max_steps（起始 3），模型选择实际步数；执行完短批次再观察，失败跳过剩余步骤。历史先保留最近一轮真实反馈，长期记忆、异步调度和 RL 验证服务留作扩展。详见[统一方案](../../reports/nanoastra_fineart_semantic_world_model_roadmap.html#structured-contract)。
 
-模型可见输入必须在当前时刻可获得；真实未来观测只进入离线监督/核验或之后的真实轮次。动作目标、实际测量结果与任务成功分开。字段必须声明类型、单位/坐标系、时间锚点、证据来源及未知值；没有可观测证据的项不计入结果验证。数值编码通过不等于接触、抓取或任务成功。后续丰富语义字段可能需要感知或标注模块，不属于现有确定性 FAST 导出的已验证范围。
+当前导出器仍用固定窗口和输入 step_ticks 做数值诊断；可变步数训练需先做语义切段，将输入固定时序列表改成步数上限，源时长留在审计中。批量生产仍关闭。未来画面只作为离线目标或真实后续轮次；示教回放不能伪造成模型执行成功。FineART.action 是原始关节位置目标，我们的 steps 是转换后的文本动作。
 
 ```text
 本地 Parquet + meta + 四路视频
@@ -310,3 +310,20 @@ assistant JSON 793 tokens，监督 799 tokens（包含空 think 与轮次结束�
 该 JSONL 只有一条，状态仍为 `pilot_review_only`；没有正式 train/val/test 划分，也没有实机验证。
 重试字段已预留，但本例只有已记录的示教历史，不含可确认的失败或重试标签。
 完整方案继续见 [FAST v0 接口](../../reports/nanoastra_fineart_semantic_world_model_roadmap.html#robot-interface)。
+
+## 逐段实录证据
+
+`build_fineart_step_evidence.py` 使用与转换器相同的 knots，按 `[b_i, b_next)` 的源动作区间抽取前后记录状态和四视角，保存视频请求/实际 PTS、误差及图片哈希。输出 `transitions.jsonl` 是审计记录，不是训练 messages。`converted_commands` 指我们的文本动作，`action_frame_range_inclusive` 指 FineART 原始 action 的行号。
+
+```bash
+export WM_RUNTIME=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime
+"$WM_RUNTIME/envs/geometry-py311/bin/python" tools/data/build_fineart_step_evidence.py \
+  --sample "$WM_RUNTIME/data/processed/fineart_pilot100_v1/representative_sample.json" \
+  --assets "$WM_RUNTIME/assets/fineart_geometry_20261130" \
+  --video-python "$WM_RUNTIME/envs/swift-py311/bin/python" \
+  --knots 2 4 6 --out /tmp/fineart_step_review
+```
+
+`--video-python` 默认使用当前解释器；分离环境时复用已有 Swift 的 PyAV，不重复安装。输出目录须新建。本条边界 253 / 255 / 257 / 259，共 16 张实录图片；三段结束画面嵌入统一 HTML，证据在 `reports/experiments/fineart_step_evidence.jsonl`。没有调用大模型补标。
+
+此窗口原始 `FineART.action[t] == observation.state[t+1]`，两列都是 14 维位置坐标；action 不是增量。生成方向与独立传感器来源尚未确认，不能用相等证明实机零误差。画面可标注示教场景变化，但不同的新动作没有这条示教的反事实 GT。
