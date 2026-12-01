@@ -4,18 +4,18 @@
 
 **[方案 HTML](reports/nanoastra_fineart_semantic_world_model_roadmap.html)** · **[在线预览](https://htmlpreview.github.io/?https://github.com/Anguo-star/wm/blob/main/reports/nanoastra_fineart_semantic_world_model_roadmap.html)**
 
-这条研究线统一在上述 HTML 更新：研究主图、FineART 数据制作、nanoAstra 来源数据清单、快慢思考架构、实验门槛、H800 仿真资源和持久化 Swift 环境。主图已内嵌，HTML 可单文件离线阅读。
+这条研究线统一在上述 HTML 更新，只保留方案主图、快慢思考路线、来源数据清单、数据构造和 prompt 输入输出示例。主图已内嵌，HTML 可单文件离线阅读；环境和验证记录单独保存，具体执行按需逐项安排。
 
-当前以 nanoAstra 复现为主要基线：区分官方权重评测、FineART 上的方法复现、关节动作对照。已选 100 条候选并完成 1 条 joint-v0 离线试制；新取得官方 URDF、通道映射与相机说明。先验证几何、动作、时延与历史，再定版和批量生产；下载仍由用户处理。
+当前以 nanoAstra 方法复现为主要基线，保留快思考执行、慢思考预测与真实反馈的原始方向。已选 100 条候选并完成 1 条 joint-v0 离线试制；先验证 FineART 几何与动作转换，尚未定版或批量生产，下载仍由用户处理。
 
-- [nanoAstra 基线与定版门槛](reports/nanoastra_fineart_semantic_world_model_roadmap.html#nanoastra-baseline)
-- [FineART 官方几何资料与关键通道含义](reports/nanoastra_fineart_semantic_world_model_roadmap.html#fineart-official-geometry)
-- [快慢数据制作顺序](reports/nanoastra_fineart_semantic_world_model_roadmap.html#data-plan)
+- [快慢思考与 nanoAstra 借鉴](reports/nanoastra_fineart_semantic_world_model_roadmap.html#design)
+- [FineART 数据构造与几何适配](reports/nanoastra_fineart_semantic_world_model_roadmap.html#data-plan)
 - [来源数据与官方链接](reports/nanoastra_fineart_semantic_world_model_roadmap.html#datasets)
-- [FAST v0：机器人接口、prompt 与真实尝试历史](reports/nanoastra_fineart_semantic_world_model_roadmap.html#robot-interface)
+- [Prompt 输入输出与真实尝试历史](reports/nanoastra_fineart_semantic_world_model_roadmap.html#examples)
 - [机器可读接口草案与真实样例](configs/fineart_fast_v0/)：profile、输出 schema、控制/审阅 prompt 和构造配方；尚未批量标注或实机执行。
-- [已完成一条 FAST 约束试制](reports/nanoastra_fineart_semantic_world_model_roadmap.html#single-fast-trial)：真实四视角、示教历史与 6×14 动作，Swift 模板编码及数值还原通过。
-- [环境与云侧启动](reports/nanoastra_fineart_semantic_world_model_roadmap.html#runtime)
+- [已完成一条 FAST 约束试制](configs/fineart_fast_v0/example.json)：真实四视角、示教历史与 6×14 动作，Swift 模板编码及数值还原通过。
+- [几何验证记录](reports/experiments/fineart_geometry_check.json)与[只读验证脚本](tools/data/check_fineart_geometry.py)：官方 FK、独立 URDF 链与真实帧投影核对。
+- [环境与云侧启动](environments/swift/CLOUD_STARTUP.md)
 
 原 Markdown 方案与数据清单仅保留历史链接入口，不再维护第二份方案正文。通用 WorldModel / JEPA / Predictor 调研仍由独立的 `index.html` 维护。
 

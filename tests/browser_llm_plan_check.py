@@ -21,7 +21,9 @@ def run():
         page.goto(PLAN.as_uri())
         page.wait_for_function('document.querySelector("#blueprint img").naturalWidth > 0')
         assert 'LLM 统一操控' in page.title()
-        assert page.locator('#sidenav a').count() == 8
+        assert page.locator('#sidenav a').count() == 5
+        assert page.locator('main > section').count() == 5
+        assert page.locator('#experiments, #runtime, #platform').count() == 0
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert page.locator('#blueprint img').get_attribute('src').startswith('data:image/')
         assert page.locator('a[href="../index.html"]').count() >= 1
@@ -37,10 +39,12 @@ def run():
         assert page.locator('#wm-source-table tbody tr:visible').count() == 6
         assert page.locator('#datasets a[href="https://huggingface.co/datasets/tencent/Hy-Embodied-0.5-VLA-Data"]').count() >= 1
 
-        page.evaluate('location.hash = "cloud-details"')
-        page.wait_for_function('document.getElementById("cloud-details").open')
-        assert 'startup_from_legacy.sh' in page.locator('#cloud-details').inner_text()
-        assert 'startup_wm.sh' in page.locator('#cloud-details').inner_text()
+        page.evaluate('location.hash = "history-example"')
+        page.wait_for_function('document.getElementById("history-example").open')
+        assert 'executed_prefix' in page.locator('#history-example').inner_text()
+        assert '<IMAGE_4>' in page.locator('#examples').inner_text()
+        assert '<think></think>' in page.locator('#examples').inner_text()
+        page.locator('#history-example summary').click()
 
         page.locator('#wm-source-search').fill('Honey')
         page.evaluate('window.dispatchEvent(new Event("beforeprint"))')
@@ -48,11 +52,11 @@ def run():
         assert page.locator('#wm-source-table tbody tr[hidden]').count() == 0
         page.evaluate('window.dispatchEvent(new Event("afterprint"))')
         assert page.locator('#wm-source-table tbody tr[hidden]').count() == 5
-        assert not page.locator('#environment-details').evaluate('(el) => el.open')
+        assert not page.locator('#history-example').evaluate('(el) => el.open')
         page.locator('#wm-source-search').fill('')
 
         page.set_viewport_size({'width': 390, 'height': 844})
-        for section in ['overview', 'data-plan', 'datasets', 'design', 'experiments', 'platform', 'runtime']:
+        for section in ['overview', 'design', 'datasets', 'data-plan', 'examples']:
             page.evaluate('(id) => { location.hash = id; }', section)
             page.wait_for_timeout(100)
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), section
@@ -67,12 +71,12 @@ def run():
         no_js.goto(PLAN.as_uri())
         assert no_js.locator('#wm-source-table tbody tr').count() == 6
         assert no_js.evaluate('document.documentElement.scrollWidth <= innerWidth')
-        no_js.locator('#environment-details summary').click()
-        assert no_js.locator('#environment-details').evaluate('(el) => el.open')
+        no_js.locator('#history-example summary').click()
+        assert no_js.locator('#history-example').evaluate('(el) => el.open')
         assert not errors, errors
         assert not any(url.startswith(('https://', 'http://')) for url in requests), requests
         browser.close()
-        print('LLM plan passed: offline image, navigation, six-source filtering, cloud details, print state, desktop/mobile and no-JS.')
+        print('LLM plan passed: offline image, five sections, six-source filtering, prompt/history examples, print state, desktop/mobile and no-JS.')
 
 
 if __name__ == '__main__':

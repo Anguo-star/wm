@@ -1,0 +1,161 @@
+{
+  "status": "offline_fk_crosscheck_passed; nominal_projections_generated_not_calibrated",
+  "sample_id": "ep08365_f000253",
+  "sample_sha256": "db2ef48c36d2997e0c76d3cfdac6b90baa02d1321f59e4dcbd58aad88dae01a3",
+  "geometry_lock_sha256_at_run": "d4eab0443d3b5c0b19691669c777ff3e8ab669dc92e156a0a35a84cb3c6a0676",
+  "geometry_assets": {
+    "README.md": "350cc734ea8123088ea6b87a11f175d891021865e1c30f72743c1f409a93ea15",
+    "joint_mapping.json": "157ff73acd028d44088591cdb3c4b384bdb6cd9c3415d1d04931e5f71516392d",
+    "examples/compute_ee_poses.py": "66703fea94f3ef8c32c3f7bc99fe9dcf4b171bbc37deca59dba8081a5d62cad5",
+    "cameras/intrinsics.json": "ffe3deb587721093ee66ef9fbdb237e9289ba85209ff8569da85fa36e1dff230",
+    "trossen_dual_arm_SA.urdf": "cc1f4694a58f753ffb379c3d9ccc6008b8377517da4a0bb04f1bcd3d637caa4a"
+  },
+  "source_parquet": "/opt/huawei/explorer-env/dataset/wm_share/data/lerobot/FineART/data/chunk-000/file-042.parquet",
+  "source_dataset_revision": "15746b76ddc21ffd38d73888fefe2e7a1496385b",
+  "checker_sha256": "b193afcb5e24dcf9976df2fd092d426c2ac8f4ff864f40c671aa0495e90bcbc8",
+  "environment": {
+    "pinocchio": "4.1.0",
+    "numpy": "2.4.6",
+    "opencv": "5.1.0",
+    "python_executable": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/envs/geometry-py311/bin/python"
+  },
+  "checks": {
+    "real_frames": 31,
+    "random_configurations": 64,
+    "seed": 1130,
+    "links_per_configuration": 41,
+    "channel_order_matches": true,
+    "source_states_and_actions_match": true,
+    "mirrored_carriages_equal": true,
+    "independent_vs_official_max_position_error_m": 4.445768331151997e-16,
+    "independent_vs_official_max_rotation_element_error": 4.440892098500626e-16,
+    "nominal_joint_limit_violations_in_real_frames": 0
+  },
+  "end_effectors": {
+    "left": {
+      "current_world_xyz_m": [
+        0.1540286990124811,
+        0.6635269429027071,
+        0.15077303501631711
+      ],
+      "path_length_over_1s_m": 0.022284653729037356
+    },
+    "right": {
+      "current_world_xyz_m": [
+        0.003669037298394736,
+        0.22493975926192772,
+        0.0445962254186662
+      ],
+      "path_length_over_1s_m": 0.12470253650266823
+    }
+  },
+  "projection_at_current_frame": {
+    "cam_high": {
+      "left": {
+        "current_pixel_uv": [
+          256.2560881161727,
+          162.9111784239615
+        ],
+        "depth_m": 0.9728876555779757,
+        "in_image": true
+      },
+      "right": {
+        "current_pixel_uv": [
+          399.7564468087398,
+          221.85730961794957
+        ],
+        "depth_m": 1.0055716637802248,
+        "in_image": true
+      }
+    },
+    "cam_low": {
+      "left": {
+        "current_pixel_uv": [
+          202.381608597451,
+          123.57294864456581
+        ],
+        "depth_m": 0.528624095102958,
+        "in_image": true
+      },
+      "right": {
+        "current_pixel_uv": [
+          533.4049608395068,
+          178.3154896373813
+        ],
+        "depth_m": 0.3687799006683161,
+        "in_image": true
+      }
+    },
+    "cam_left_wrist": {
+      "left": {
+        "current_pixel_uv": [
+          350.62981170437337,
+          234.48708416938535
+        ],
+        "depth_m": 0.11009934620070927,
+        "in_image": true
+      },
+      "right": {
+        "current_pixel_uv": [
+          673.7862174874558,
+          286.340316685543
+        ],
+        "depth_m": 0.36612992186845994,
+        "in_image": false
+      }
+    },
+    "cam_right_wrist": {
+      "left": {
+        "current_pixel_uv": null,
+        "depth_m": -0.01254647067142789,
+        "in_image": false
+      },
+      "right": {
+        "current_pixel_uv": [
+          347.8685517908179,
+          233.93698690437301
+        ],
+        "depth_m": 0.11009934620070932,
+        "in_image": true
+      }
+    }
+  },
+  "visual_review": {
+    "reviewer": "assistant visual inspection of projection_current.png",
+    "scope": "one current frame, four cameras; qualitative only",
+    "finding": "Own-arm end-effector crosses lie around the visible gripper / fingertip gap in both wrist views; fixed-camera crosses are around the grippers, with visible nominal-calibration offsets. No pixel ground-truth landmarks were annotated.",
+    "pixel_error_metric": null,
+    "conclusion": "FK and frame convention are usable for further offline conversion; precise contact, calibrated pose accuracy and executable primitive replay are not established."
+  },
+  "not_verified": [
+    "per-episode camera calibration / pixel ground truth",
+    "gripper 0..1 normalization",
+    "semantic primitive fit",
+    "IK/controller replay",
+    "task success",
+    "policy latency"
+  ],
+  "artifacts": {
+    "ee_poses.csv": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_geometry_check_v1/ee_poses.csv",
+    "projection_current.png": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_geometry_check_v1/projection_current.png"
+  },
+  "new_training_rows_generated": 0,
+  "reproduce_argv": [
+    "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/envs/geometry-py311/bin/python",
+    "tools/data/check_fineart_geometry.py",
+    "--pilot",
+    "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_pilot100_v1",
+    "--assets",
+    "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/assets/fineart_geometry_20261130",
+    "--lock",
+    "configs/nanoastra_baseline/fineart_geometry.lock.json",
+    "--out",
+    "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_geometry_check_v1"
+  ],
+  "dependencies": "environments/geometry/requirements.lock",
+  "checked_at_utc": "2026-12-01T02:25:17.052376+00:00",
+  "artifacts_sha256": {
+    "ee_poses.csv": "32396fedab1496db01e8f5f98e0339c3fc5b26c65380ae403d632112f7560681",
+    "projection_current.png": "ca23abf766c33af0eca013908a533683118345b5b2d534d86ab403a8c2be2e5c"
+  }
+}

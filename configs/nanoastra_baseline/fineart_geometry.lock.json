@@ -1,6 +1,6 @@
 {
-  "checked_at_utc": "2026-11-30T09:49:04.910712+00:00",
-  "status": "official_assets_retrieved_and_names_resolved; not yet FK/reprojection/replay validated",
+  "checked_at_utc": "2026-12-01T02:21:58.922498+00:00",
+  "status": "offline FK cross-check passed; one-frame four-camera nominal projection visually reviewed; not calibrated or replay validated",
   "discovery": "https://huggingface.co/datasets/lerobot/FineART/discussions/3",
   "discovery_api": "https://huggingface.co/api/datasets/lerobot/FineART/discussions/3",
   "local_snapshot": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/assets/fineart_geometry_20261130",
@@ -319,8 +319,7 @@
     "cameras": "nominal per-role intrinsics and nominal mounting transforms; no per-episode unit/rig calibration"
   },
   "remaining": [
-    "FK implementation cross-check",
-    "end-effector and camera reprojection on real frames",
+    "per-episode camera calibration / measured pixel accuracy; current projection check is qualitative only",
     "gripper normalization and event hysteresis",
     "action primitive fit and full-path reconstruction",
     "IK/controller replay and timing",
@@ -328,5 +327,6 @@
     "held-out task validation"
   ],
   "dataset_downloaded": false,
-  "new_training_rows_generated": 0
+  "new_training_rows_generated": 0,
+  "verification_report": "reports/experiments/fineart_geometry_check.json"
 }
