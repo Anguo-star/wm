@@ -85,6 +85,37 @@ CLI 校验原始 Parquet、通道顺序、来源版本、当前图片哈希和�
 
 单位固定为平移 cm、旋转 deg；旋转在 world 轴上依次作用，后续段以已解码的前段目标为起点。当前仅支持 move / rotate / wait，夹爪保持并报告相应误差；XYZ 欧拉角奇异点会明确报错。误差按线性平移和姿态插值估算，不代表 IK、控制器路径、接触或任务成功已验证。SLOW 的 think 标注由后续语义标注步骤负责，本脚本不生成推理标签。
 
+### 批量导出 FAST JSONL
+
+[`export_fineart_fast_jsonl.py`](export_fineart_fast_jsonl.py) 读取已准备的 `manifest.jsonl`，复用单样本转换。最终数据文件是 **`candidates.jsonl`，每行一条 `messages + images` 记录**，不是一个 JSON 数组。图片以当前四视角路径引用，未来帧、审计字段和来源信息不混入模型输入。
+
+```bash
+WM_RUNTIME=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime
+"$WM_RUNTIME/envs/geometry-py311/bin/python" tools/data/export_fineart_fast_jsonl.py \
+  --manifest "$WM_RUNTIME/data/processed/fineart_pilot100_v1/manifest.jsonl" \
+  --assets "$WM_RUNTIME/assets/fineart_geometry_20261130" \
+  --knots 2 4 6 --limit 100 \
+  --max-position-mm 3 --max-rotation-deg 1 --max-carriage-mm 0.1 \
+  --out "$WM_RUNTIME/data/processed/fineart_fast_jsonl_review"
+```
+
+上述阈值仅为本轮离线筛查参数，不是机器人安全或任务成功标准。输出同时含逐条 `audit.jsonl`、拒绝原因 `rejected.jsonl` 和汇总 `summary.json`。输出目录必须新建；异常中断会保留 `.partial` 文件，不能当作完成数据使用。`--limit 0` 处理整个准备好的清单；仍不自动划分训练/验证集。
+
+[`fineart_action_protocol.py`](fineart_action_protocol.py) 是统一协议入口，版本 `fineart_ee_pose_v1_candidate`。导出调用 `serialize_response`，读取和推理侧可调用 `parse_response`；拒绝重复 JSON 键、额外字段、非有限数、错误精度、乱序/重复轴、混用 wait 和未知命令。编码后的命令也由同一解析器进行数值还原。协议只覆盖 move / rotate / wait，夹爪变化超过阈值的样本被拒绝，不能静默忽略抓放动作。
+
+用现有 Swift 环境逐行核对模板（不加载模型权重）：
+
+```bash
+"$WM_RUNTIME/envs/swift-py311/bin/python" tools/data/check_fineart_fast_jsonl.py \
+  --jsonl "$WM_RUNTIME/data/processed/fineart_fast_jsonl_review/candidates.jsonl" \
+  --model /opt/huawei/explorer-env/dataset/ag_models_nlp/Qwen3.5-0.8B \
+  --out "$WM_RUNTIME/data/processed/fineart_fast_jsonl_review/template_check.json"
+```
+
+JSONL 的 assistant content 只存 JSON；空 think 由 Swift 模板生成。检查涵盖四图片 token、4096 长度限制、监督遮罩和训练/推理前缀。0.8B processor 检查不能代替实际 9B processor 和推理时延检查；数据格式一致也不保证训练后的模型永远生成合规内容。
+
+本轮跨 10 任务、20 episodes 的 100 窗口结果见 [JSONL 验证记录](../../reports/experiments/fineart_fast_jsonl_validation.json)：5 个窗口实际约 90 Hz，与元数据 30 Hz 不一致，被隔离；三段版本按本轮误差阈值导出 46 行供审阅，不是正式训练发布。
+
 ## 自有清单和本地统计
 
 ### FineART 本地内容抽检

@@ -1,0 +1,560 @@
+{
+  "status": "review_only_not_training_release",
+  "created_utc": "2026-12-01T04:07:52.617819+00:00",
+  "purpose": "Validate deterministic FAST JSONL export and parsing on downloaded FineART pilot windows, without an LLM annotator.",
+  "format": {
+    "file": "candidates.jsonl",
+    "one_record_per_line": true,
+    "keys": [
+      "messages",
+      "images"
+    ],
+    "assistant_content": "Canonical action JSON string; empty think is inserted by the Swift template."
+  },
+  "scope": {
+    "manifest": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_pilot100_v1/manifest.jsonl",
+    "windows": 100,
+    "tasks": 10,
+    "episodes": 20,
+    "selection": "Existing pilot: 10 tasks x 2 episodes x 5 temporal windows; not a random estimate of dataset-wide acceptance.",
+    "source_revision": "15746b76ddc21ffd38d73888fefe2e7a1496385b",
+    "no_new_dataset_or_model_download": true,
+    "no_llm_annotation": true
+  },
+  "variants": {
+    "one_segment": {
+      "output_directory": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_jsonl_review_v2/one_segment",
+      "status": "review_only_not_training_release",
+      "protocol_id": "fineart_ee_pose_v1_candidate",
+      "counts": {
+        "examined": 100,
+        "source_verified": 95,
+        "protocol_roundtrip_passed": 95,
+        "exported": 18,
+        "quality_rejected": 77,
+        "invalid": 5
+      },
+      "task_count": 10,
+      "episode_count": 20,
+      "by_task": {
+        "Pick & Place candle stick holders": {
+          "examined": 10,
+          "quality_rejected": 8,
+          "exported": 2
+        },
+        "Fold microfiber towels": {
+          "examined": 10,
+          "quality_rejected": 10
+        },
+        "Insert USB": {
+          "examined": 10,
+          "exported": 3,
+          "quality_rejected": 7
+        },
+        "Screw lightbulb": {
+          "examined": 10,
+          "exported": 3,
+          "quality_rejected": 7
+        },
+        "Sort & place blocks by color": {
+          "examined": 10,
+          "quality_rejected": 10
+        },
+        "Ziptie cables": {
+          "examined": 10,
+          "quality_rejected": 4,
+          "exported": 1,
+          "invalid": 5
+        },
+        "Pack items into zip bag": {
+          "examined": 10,
+          "quality_rejected": 8,
+          "exported": 2
+        },
+        "Nest bowls inside each other": {
+          "examined": 10,
+          "exported": 3,
+          "quality_rejected": 7
+        },
+        "Hang tools onto peg board": {
+          "examined": 10,
+          "quality_rejected": 8,
+          "exported": 2
+        },
+        "Arrange a breakfast setting": {
+          "examined": 10,
+          "quality_rejected": 8,
+          "exported": 2
+        }
+      },
+      "knots": [
+        6
+      ],
+      "review_limits_not_robot_safety_limits": {
+        "position_mm": 3.0,
+        "rotation_deg": 1.0,
+        "carriage_mm": 0.1
+      },
+      "metrics_all_converted": {
+        "position_mm": {
+          "median": 3.517100632232222,
+          "p95": 11.402745375205273,
+          "max": 21.054017624945548
+        },
+        "rotation_deg": {
+          "median": 0.9017732268249499,
+          "p95": 2.6105754674003268,
+          "max": 3.6157818359167306
+        },
+        "carriage_mm": {
+          "median": 0.059009529650211334,
+          "p95": 4.092575795948501,
+          "max": 9.227380156517029
+        }
+      },
+      "manifest_sha256": "cac4bea3e531e14ea369565db4fb4ba338eb80fc0fb40b9ec736c80c609f0750",
+      "files_sha256": {
+        "candidates.jsonl": "a29babb3fec39c4ba9fe46be09834d3f6f657ac72708d4edfe162925931ed2ff",
+        "audit.jsonl": "5b3945a6c447615272d7a283f32e6d11eab50bad9022803165011349a838f3be",
+        "rejected.jsonl": "562dff0db2187f1359d1f3201453e5b452876dfc3289280fb1506d4cd336e00c"
+      },
+      "source_code_sha256": {
+        "export_fineart_fast_jsonl.py": "bc55af1e742872c804d2e69e1bc178030bdf7fcde2d0b6c207bfd7c7e841b22d",
+        "convert_fineart_actions.py": "a906afd2c7db82ae6de4e93557df0ccb32649d4418f6ab284d7432b1c5884a7c",
+        "fineart_action_protocol.py": "0b7363f6eca0bd1afb7d23e44da9041da2a507a515e75113403d96db9e9b49f4"
+      },
+      "split": "pilot_review_only; no train/eval split assigned",
+      "not_verified": [
+        "gripper-opening execution",
+        "IK/collisions/control replay",
+        "task success",
+        "9B inference latency"
+      ],
+      "geometry_lock_sha256": "d4eab0443d3b5c0b19691669c777ff3e8ab669dc92e156a0a35a84cb3c6a0676",
+      "template_validation": {
+        "same_bytes_as_checked_file": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_jsonl_review_v1/one_segment/candidates.jsonl",
+        "sha256": "a29babb3fec39c4ba9fe46be09834d3f6f657ac72708d4edfe162925931ed2ff",
+        "passed": 18,
+        "failures": [],
+        "tokens": {
+          "assistant_json_tokens": {
+            "min": 72,
+            "median": 104.0,
+            "max": 117
+          },
+          "total_tokens": {
+            "min": 1426,
+            "median": 1456.5,
+            "max": 1470
+          },
+          "image_tokens": {
+            "min": 880,
+            "median": 880.0,
+            "max": 880
+          },
+          "supervised_tokens": {
+            "min": 78,
+            "median": 110.0,
+            "max": 123
+          }
+        }
+      }
+    },
+    "three_segments": {
+      "output_directory": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_jsonl_review_v2/three_segments",
+      "status": "review_only_not_training_release",
+      "protocol_id": "fineart_ee_pose_v1_candidate",
+      "counts": {
+        "examined": 100,
+        "source_verified": 95,
+        "protocol_roundtrip_passed": 95,
+        "exported": 46,
+        "quality_rejected": 49,
+        "invalid": 5
+      },
+      "task_count": 10,
+      "episode_count": 20,
+      "by_task": {
+        "Pick & Place candle stick holders": {
+          "examined": 10,
+          "exported": 6,
+          "quality_rejected": 4
+        },
+        "Fold microfiber towels": {
+          "examined": 10,
+          "quality_rejected": 9,
+          "exported": 1
+        },
+        "Insert USB": {
+          "examined": 10,
+          "exported": 4,
+          "quality_rejected": 6
+        },
+        "Screw lightbulb": {
+          "examined": 10,
+          "exported": 6,
+          "quality_rejected": 4
+        },
+        "Sort & place blocks by color": {
+          "examined": 10,
+          "exported": 4,
+          "quality_rejected": 6
+        },
+        "Ziptie cables": {
+          "examined": 10,
+          "exported": 2,
+          "quality_rejected": 3,
+          "invalid": 5
+        },
+        "Pack items into zip bag": {
+          "examined": 10,
+          "quality_rejected": 6,
+          "exported": 4
+        },
+        "Nest bowls inside each other": {
+          "examined": 10,
+          "exported": 7,
+          "quality_rejected": 3
+        },
+        "Hang tools onto peg board": {
+          "examined": 10,
+          "exported": 7,
+          "quality_rejected": 3
+        },
+        "Arrange a breakfast setting": {
+          "examined": 10,
+          "exported": 5,
+          "quality_rejected": 5
+        }
+      },
+      "knots": [
+        2,
+        4,
+        6
+      ],
+      "review_limits_not_robot_safety_limits": {
+        "position_mm": 3.0,
+        "rotation_deg": 1.0,
+        "carriage_mm": 0.1
+      },
+      "metrics_all_converted": {
+        "position_mm": {
+          "median": 0.9485026405789668,
+          "p95": 2.58870727584514,
+          "max": 8.20778621888618
+        },
+        "rotation_deg": {
+          "median": 0.24499802279396402,
+          "p95": 0.5782847623504641,
+          "max": 1.617827088417281
+        },
+        "carriage_mm": {
+          "median": 0.059009529650211334,
+          "p95": 4.092575795948501,
+          "max": 9.227380156517029
+        }
+      },
+      "manifest_sha256": "cac4bea3e531e14ea369565db4fb4ba338eb80fc0fb40b9ec736c80c609f0750",
+      "files_sha256": {
+        "candidates.jsonl": "ab66aef7df7d39a07730f96307e8c3bc3cbce1c9cb88dc9179de8c89647fed7e",
+        "audit.jsonl": "11c509ba8c78885744bbb8404c3039d1f17b226fcce846d1a1596f694e315908",
+        "rejected.jsonl": "1303d5d2303524ac1fdb867b85dced7d359596b28d6e576cbce3cf186d2fde11"
+      },
+      "source_code_sha256": {
+        "export_fineart_fast_jsonl.py": "bc55af1e742872c804d2e69e1bc178030bdf7fcde2d0b6c207bfd7c7e841b22d",
+        "convert_fineart_actions.py": "a906afd2c7db82ae6de4e93557df0ccb32649d4418f6ab284d7432b1c5884a7c",
+        "fineart_action_protocol.py": "0b7363f6eca0bd1afb7d23e44da9041da2a507a515e75113403d96db9e9b49f4"
+      },
+      "split": "pilot_review_only; no train/eval split assigned",
+      "not_verified": [
+        "gripper-opening execution",
+        "IK/collisions/control replay",
+        "task success",
+        "9B inference latency"
+      ],
+      "geometry_lock_sha256": "d4eab0443d3b5c0b19691669c777ff3e8ab669dc92e156a0a35a84cb3c6a0676",
+      "template_validation": {
+        "same_bytes_as_checked_file": "/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_fast_jsonl_review_v1/three_segments/candidates.jsonl",
+        "sha256": "ab66aef7df7d39a07730f96307e8c3bc3cbce1c9cb88dc9179de8c89647fed7e",
+        "passed": 46,
+        "failures": [],
+        "tokens": {
+          "assistant_json_tokens": {
+            "min": 169,
+            "median": 257.5,
+            "max": 303
+          },
+          "total_tokens": {
+            "min": 1524,
+            "median": 1609.5,
+            "max": 1654
+          },
+          "image_tokens": {
+            "min": 880,
+            "median": 880.0,
+            "max": 880
+          },
+          "supervised_tokens": {
+            "min": 175,
+            "median": 263.5,
+            "max": 309
+          }
+        }
+      }
+    }
+  },
+  "three_segment_rejection_reason_counts_overlapping": {
+    "carriage_mm": 45,
+    "position_mm": 4,
+    "rotation_deg": 2
+  },
+  "source_rate_mismatches": [
+    {
+      "sample_id": "ep18355_f000809",
+      "manifest_line": 56,
+      "stage": "source_validation",
+      "reasons": [
+        "Action timestamps do not match the window"
+      ],
+      "episode_index": 18355,
+      "metadata_fps": 30,
+      "source_timestamps": [
+        8.98888874053955,
+        9.0,
+        9.011110305786133,
+        9.022221565246582,
+        9.033332824707031,
+        9.04444408416748
+      ],
+      "observed_fps_from_median_interval": 89.9987983864046
+    },
+    {
+      "sample_id": "ep18355_f002427",
+      "manifest_line": 57,
+      "stage": "source_validation",
+      "reasons": [
+        "Action timestamps do not match the window"
+      ],
+      "episode_index": 18355,
+      "metadata_fps": 30,
+      "source_timestamps": [
+        26.96666717529297,
+        26.9777774810791,
+        26.988889694213867,
+        27.0,
+        27.011110305786133,
+        27.022220611572266
+      ],
+      "observed_fps_from_median_interval": 90.00652360515022
+    },
+    {
+      "sample_id": "ep18355_f004045",
+      "manifest_line": 58,
+      "stage": "source_validation",
+      "reasons": [
+        "Action timestamps do not match the window"
+      ],
+      "episode_index": 18355,
+      "metadata_fps": 30,
+      "source_timestamps": [
+        44.94444274902344,
+        44.9555549621582,
+        44.96666717529297,
+        44.977779388427734,
+        44.988887786865234,
+        45.0
+      ],
+      "observed_fps_from_median_interval": 89.99107449364917
+    },
+    {
+      "sample_id": "ep18355_f005663",
+      "manifest_line": 59,
+      "stage": "source_validation",
+      "reasons": [
+        "Action timestamps do not match the window"
+      ],
+      "episode_index": 18355,
+      "metadata_fps": 30,
+      "source_timestamps": [
+        62.92222213745117,
+        62.93333435058594,
+        62.94444274902344,
+        62.9555549621582,
+        62.96666717529297,
+        62.977779388427734
+      ],
+      "observed_fps_from_median_interval": 89.99107449364917
+    },
+    {
+      "sample_id": "ep18355_f007281",
+      "manifest_line": 60,
+      "stage": "source_validation",
+      "reasons": [
+        "Action timestamps do not match the window"
+      ],
+      "episode_index": 18355,
+      "metadata_fps": 30,
+      "source_timestamps": [
+        80.9000015258789,
+        80.9111099243164,
+        80.9222183227539,
+        80.93333435058594,
+        80.94444274902344,
+        80.95555877685547
+      ],
+      "observed_fps_from_median_interval": 90.02197802197803
+    }
+  ],
+  "accepted_example_per_task": [
+    {
+      "task": "Pick & Place candle stick holders",
+      "sample_id": "ep00869_f000297",
+      "export_line": 1,
+      "metrics": {
+        "position_mm": 1.4530642263606737,
+        "rotation_deg": 0.4595619970626283,
+        "carriage_mm": 0.0003133839641122904
+      }
+    },
+    {
+      "task": "Fold microfiber towels",
+      "sample_id": "ep01447_f001433",
+      "export_line": 7,
+      "metrics": {
+        "position_mm": 1.1318171718677073,
+        "rotation_deg": 0.23836490187453893,
+        "carriage_mm": 0.0033378591979271732
+      }
+    },
+    {
+      "task": "Insert USB",
+      "sample_id": "ep34583_f000485",
+      "export_line": 8,
+      "metrics": {
+        "position_mm": 0.6021734285582224,
+        "rotation_deg": 0.10526250580242377,
+        "carriage_mm": 0.003337860107421875
+      }
+    },
+    {
+      "task": "Screw lightbulb",
+      "sample_id": "ep21741_f000438",
+      "export_line": 12,
+      "metrics": {
+        "position_mm": 0.4950393605606396,
+        "rotation_deg": 0.16761459856798558,
+        "carriage_mm": 0.0647747510811314
+      }
+    },
+    {
+      "task": "Sort & place blocks by color",
+      "sample_id": "ep08365_f000253",
+      "export_line": 18,
+      "metrics": {
+        "position_mm": 2.5694758276400917,
+        "rotation_deg": 0.5389675270120042,
+        "carriage_mm": 0.03079138696193695
+      }
+    },
+    {
+      "task": "Ziptie cables",
+      "sample_id": "ep18247_f001373",
+      "export_line": 22,
+      "metrics": {
+        "position_mm": 0.6902614407374827,
+        "rotation_deg": 0.24499802279396402,
+        "carriage_mm": 0.01781026367098093
+      }
+    },
+    {
+      "task": "Pack items into zip bag",
+      "sample_id": "ep37414_f003041",
+      "export_line": 24,
+      "metrics": {
+        "position_mm": 0.9580729516934453,
+        "rotation_deg": 0.27012262661730047,
+        "carriage_mm": 0.002553919330239296
+      }
+    },
+    {
+      "task": "Nest bowls inside each other",
+      "sample_id": "ep36424_f000295",
+      "export_line": 28,
+      "metrics": {
+        "position_mm": 0.3274455401821386,
+        "rotation_deg": 0.1603714578586218,
+        "carriage_mm": 0.0033369287848472595
+      }
+    },
+    {
+      "task": "Hang tools onto peg board",
+      "sample_id": "ep32641_f000693",
+      "export_line": 35,
+      "metrics": {
+        "position_mm": 1.5810221926667984,
+        "rotation_deg": 0.395359757208937,
+        "carriage_mm": 0.01905113458633423
+      }
+    },
+    {
+      "task": "Arrange a breakfast setting",
+      "sample_id": "ep29958_f000442",
+      "export_line": 42,
+      "metrics": {
+        "position_mm": 0.7202198403359101,
+        "rotation_deg": 0.2080723915734576,
+        "carriage_mm": 0.0
+      }
+    }
+  ],
+  "manual_image_spotchecks": [
+    {
+      "sample_id": "ep34583_f000485",
+      "cameras": [
+        "cam_high",
+        "cam_right_wrist"
+      ],
+      "observation": "USB/power-adapter work area and ports are visible; no task outcome inferred."
+    },
+    {
+      "sample_id": "ep01447_f001433",
+      "cameras": [
+        "cam_high"
+      ],
+      "observation": "Cloths and nearby grippers are visible; no task outcome inferred."
+    },
+    {
+      "sample_id": "ep30084_f003170",
+      "cameras": [
+        "cam_high"
+      ],
+      "observation": "Breakfast objects and both arms are visible; this rejected window has 9.22738 mm gripper carriage deviation from the hold assumption."
+    }
+  ],
+  "template_environment": {
+    "status": "passed",
+    "protocol_id": "fineart_ee_pose_v1_candidate",
+    "model_processor": "/opt/huawei/explorer-env/dataset/ag_models_nlp/Qwen3.5-0.8B",
+    "loaded_weights": false,
+    "max_length": 4096,
+    "swift_version": "4.7.0.dev0",
+    "transformers_version": "5.12.1",
+    "swift_commit": "7bbbe488b19f303c92ae62f60777e1d02eb893bd",
+    "not_verified": [
+      "exact 9B processor",
+      "inference latency",
+      "robot execution"
+    ]
+  },
+  "checker_sha256": "9bc2e4c2d6fdab3df7369294229ade5a3867ef4f7e0734e124898c36e3d55ca4",
+  "interpretation": [
+    "95 windows passed source and action-protocol checks in each variant; 5 timestamp-rate mismatches were isolated before conversion.",
+    "With explicit review limits of 3 mm position, 1 degree orientation and 0.1 mm carriage deviation, one segment retained 18 rows; three equal source-time segments retained 46.",
+    "All 64 exported rows across the two variants passed real Swift processor/template checks. Variants overlap; these are not 64 unique windows.",
+    "45 of the 49 quality rejects in the three-segment variant include gripper carriage changes. The pose-only hold protocol does not encode opening/closing.",
+    "The template check used the local Qwen3.5-0.8B processor without weights; matching SHA256 proves the final v2 JSONL bytes are identical to the checked v1 files.",
+    "Output schema and command parsing are validated; learned-model outputs still require parsing checks at inference.",
+    "The 90 Hz episode requires explicit per-episode time alignment before reuse; global 30 Hz metadata was not silently overridden.",
+    "Segment interpolation is a numerical review assumption. Execution timing, IK, contact, task success, semantic boundaries and 9B latency remain unverified."
+  ]
+}

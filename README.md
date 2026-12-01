@@ -16,6 +16,7 @@
 - [已完成一条 FAST 约束试制](configs/fineart_fast_v0/example.json)：真实四视角、示教历史与 6×14 动作，Swift 模板编码及数值还原通过。
 - [几何验证记录](reports/experiments/fineart_geometry_check.json)与[只读验证脚本](tools/data/check_fineart_geometry.py)：官方 FK、独立 URDF 链与真实帧投影核对。
 - [FineART 动作转换处理脚本](tools/data/convert_fineart_actions.py)与[调用说明](tools/data/README.md#fineart-末端动作转换)：复用已选样本，生成动作候选及数值溯源。
+- [FAST 批量 JSONL 导出](tools/data/export_fineart_fast_jsonl.py)与[跨任务验证结果](reports/experiments/fineart_fast_jsonl_validation.json)：统一解析协议，逐条筛查并隔离失败样本。
 - [环境与云侧启动](environments/swift/CLOUD_STARTUP.md)
 
 原 Markdown 方案与数据清单仅保留历史链接入口，不再维护第二份方案正文。通用 WorldModel / JEPA / Predictor 调研仍由独立的 `index.html` 维护。

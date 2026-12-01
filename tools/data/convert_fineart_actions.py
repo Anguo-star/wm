@@ -9,11 +9,11 @@ import argparse
 import hashlib
 import importlib.util
 import json
-import re
 from pathlib import Path
 
 import cv2
 import numpy as np
+from fineart_action_protocol import parse_arm, serialize_response
 
 ARMS = ("left", "right")
 CAMERAS = ("cam_high", "cam_low", "cam_left_wrist", "cam_right_wrist")
@@ -127,26 +127,13 @@ def pose_commands(current: np.ndarray, target: np.ndarray) -> list[str]:
 def apply_commands(current: np.ndarray, commands: list[str]) -> np.ndarray:
     """Decode only this converter's move/rotate/wait subset; no IK or execution."""
     result = current.copy()
-    for command in commands:
-        if command == "wait":
-            continue
-        match = re.fullmatch(
-            r"(move|rotate) (x|y|z|roll|pitch|yaw) ([+-]\d+\.\d+)", command
-        )
-        if not match:
-            raise ValueError(f"Unsupported command: {command}")
-        kind, axis, text = match.groups()
-        value = float(text)
-        if not np.isfinite(value):
-            raise ValueError("Non-finite command")
-        if kind == "move" and axis in ("x", "y", "z"):
+    for kind, axis, value in parse_arm(commands):
+        if kind == "move":
             result["xyz".index(axis), 3] += value / 100
-        elif kind == "rotate" and axis in ("roll", "pitch", "yaw"):
+        elif kind == "rotate":
             result[:3, :3] = (
                 rotation(("roll", "pitch", "yaw").index(axis), value) @ result[:3, :3]
             )
-        else:
-            raise ValueError(f"Wrong axis for {kind}")
     return result
 
 
@@ -445,9 +432,7 @@ def main() -> None:
     fk, mapping = load_fk(args.assets, args.geometry_lock)
     verification = verify_source(sample, args.knots[-1], mapping)
     example, audit = convert_sample(sample, fk, mapping, args.knots)
-    assistant = json.dumps(
-        example["assistant"], ensure_ascii=False, separators=(",", ":"), allow_nan=False
-    )
+    assistant = serialize_response(example["assistant"])
     audit["provenance"] = {
         "converter_sha256": sha(Path(__file__)),
         "sample_sha256": sha(args.sample),
