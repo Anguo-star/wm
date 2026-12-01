@@ -12,6 +12,17 @@
 @media print{#frame-viewer,.frame-hint{display:none!important}.camera-grid{grid-template-columns:1fr 1fr}.frame-open{cursor:default}}
 
 #sample-process{margin:28px 0;padding:24px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}#sample-processing-table td:first-child{white-space:normal;width:26%}#sample-processing-table td:last-child{width:24%}pre.conversion{background:#edf7f5;color:var(--ink);border:1px solid #cfe4df}#sample-process details{margin-bottom:0}
+
+@media screen and (min-width:1000px){
+body{padding-left:220px}
+header,main,footer{max-width:1280px;padding-left:32px;padding-right:32px}
+#sidenav{position:fixed;inset:0 auto 0 0;width:220px;height:100vh;border-bottom:0;border-right:1px solid var(--line);background:#edf3f7;overflow-y:auto;backdrop-filter:none}
+.nav-inner{display:flex;flex-direction:column;gap:8px;padding:48px 20px;overflow:visible;white-space:normal}
+.nav-inner::before{content:"方案目录";font-size:12px;font-weight:700;letter-spacing:.12em;color:var(--muted);padding:0 12px 18px}
+#sidenav a{display:block;padding:11px 12px;border-radius:8px;line-height:1.5}
+#sidenav a:hover,#sidenav a:focus-visible{background:#dcebea;color:#075e60}
+html{scroll-padding-top:24px}
+}
 </style></head>
 <body><header><div class="eyebrow">LANGUAGE-NATIVE EMBODIED WORLD MODEL</div><h1>LLM 统一操控 · 快慢思考</h1><p class="lead">用同一个视觉语言模型理解当前场景、生成动作、预测动作后果，并根据真实反馈继续决策。动作通过文本协议交给机器人执行。</p><div class="meta"><span>方案草案 · 2026-12-01</span><span>FineART 主数据 · nanoAstra 方法基线</span><a href="../index.html">独立 WorldModel / Predictor 调研 ↗</a></div></header>
 <nav id="sidenav" aria-label="方案目录"><div class="nav-inner"><a href="#overview"><span>01</span>方案主图</a><a href="#design"><span>02</span>快慢思考</a><a href="#datasets"><span>03</span>数据清单</a><a href="#data-plan"><span>04</span>数据构造</a><a href="#examples"><span>05</span>输入输出</a></div></nav>
