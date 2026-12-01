@@ -13,27 +13,45 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from fineart_action_protocol import parse_arm, serialize_response
+from fineart_action_protocol import (
+    CARRIAGE_LIMIT_MM,
+    PROTOCOL_ID,
+    decode_carriage,
+    parse_arm,
+    serialize_response,
+)
 
 ARMS = ("left", "right")
 CAMERAS = ("cam_high", "cam_low", "cam_left_wrist", "cam_right_wrist")
 STATUS = "offline_candidate_not_training_or_controller_ready"
-SYSTEM = """You control a FineART Trossen stationary dual-arm robot, with 6 revolute
+SYSTEM = (
+    "Protocol: "
+    + PROTOCOL_ID
+    + "\n"
+    + """You control a FineART Trossen stationary dual-arm robot, with 6 revolute
 joints and a symmetric gripper per arm.
-Mode FAST: no reasoning text. Return JSON with progress and steps.
+Mode FAST: no reasoning text. Return JSON:
+{"progress":text_or_null,"steps":[{"left":[commands],"right":[commands]}]}.
 Frame: official FineART world, z up; right base at origin, left base at
 (0,91.5,0) cm. Reference point is the official ee_gripper_link fingertip
 midpoint.
 move x/y/z uses relative world-axis translation in cm. rotate roll/pitch/yaw
 rotates about world x/y/z in degrees through that reference point; apply
 rotations in written order, then add translations.
-Within a step the two arms move simultaneously; steps are ordered. This pose-
-only candidate keeps each gripper at its recorded current carriage position;
-no normalized opening is inferred.
+Within a step both arms and their grippers move simultaneously; steps are ordered.
+grip +/-N.NN changes one carriage position in mm: positive opens, negative closes.
+Both symmetric carriages receive the same target; this is not full jaw aperture.
+Carriage state uses a 0.01 mm grid, nominal range [0,44] mm. No clipping.
+Command order: rotate roll/pitch/yaw (signed 1 decimal), move x/y/z (signed
+2 decimals), grip (signed 2 decimals). Omit zero deltas; use ["wait"] only
+when all seven coordinates stay unchanged. Missing coordinates hold.
+Return one step per control.step_ticks entry; one tick is 1/control.source_fps s.
+Each relative command starts from the previously decoded target (first: state).
 Current state contains position_cm, quaternion_xyzw, and carriage_mm from
 recorded state and official FK, not independently verified actuator feedback.
 Use current images, task and available past evidence. progress is subtask
 intent, not proof of success. Missing execution history is unknown."""
+)
 
 
 def sha(path: Path) -> str:
@@ -124,8 +142,11 @@ def pose_commands(current: np.ndarray, target: np.ndarray) -> list[str]:
     return commands or ["wait"]
 
 
-def apply_commands(current: np.ndarray, commands: list[str]) -> np.ndarray:
-    """Decode only this converter's move/rotate/wait subset; no IK or execution."""
+def apply_arm_commands(
+    current: np.ndarray, carriage_mm: float, commands: list[str]
+) -> tuple[np.ndarray, float]:
+    """Decode pose and carriage together; never ignore a gripper command or clip."""
+    carriage_mm = decode_carriage(carriage_mm, commands)
     result = current.copy()
     for kind, axis, value in parse_arm(commands):
         if kind == "move":
@@ -134,10 +155,19 @@ def apply_commands(current: np.ndarray, commands: list[str]) -> np.ndarray:
             result[:3, :3] = (
                 rotation(("roll", "pitch", "yaw").index(axis), value) @ result[:3, :3]
             )
-    return result
+    return result, carriage_mm
 
 
-def encode_segments(poses: dict, knots: list[int]) -> dict:
+def apply_commands(current: np.ndarray, commands: list[str]) -> np.ndarray:
+    """Pose-only compatibility helper; reject rather than discard grip commands."""
+    if any(kind == "grip" for kind, _, _ in parse_arm(commands)):
+        raise ValueError("Use apply_arm_commands for pose + gripper commands")
+    return apply_arm_commands(current, 0.0, commands)[0]
+
+
+def encode_segments(
+    poses: dict, knots: list[int], carriage_mm: dict | None = None
+) -> dict:
     """Encode chosen knots and measure source-time interpolation error per arm."""
     arrays = {arm: np.asarray(poses[arm], dtype=float) for arm in ARMS}
     count = len(arrays["left"])
@@ -155,6 +185,20 @@ def encode_segments(poses: dict, knots: list[int]) -> dict:
             or not np.allclose(np.linalg.det(array[:, :3, :3]), 1, atol=1e-7)
         ):
             raise ValueError("Invalid rigid pose")
+    carriages = {
+        arm: np.zeros(count)
+        if carriage_mm is None
+        else np.asarray(carriage_mm[arm], dtype=float)
+        for arm in ARMS
+    }
+    for values in carriages.values():
+        if (
+            values.shape != (count,)
+            or not np.isfinite(values).all()
+            or np.any((values < 0) | (values > CARRIAGE_LIMIT_MM))
+        ):
+            raise ValueError("Source carriage must be within [0,44] mm; no clipping")
+    decoded_carriages = {arm: round(float(carriages[arm][0]), 2) for arm in ARMS}
     decoded = {arm: arrays[arm][0].copy() for arm in ARMS}
     errors = {
         arm: {
@@ -164,6 +208,8 @@ def encode_segments(poses: dict, knots: list[int]) -> dict:
                 "rotation_deg",
                 "endpoint_position_mm",
                 "endpoint_rotation_deg",
+                "carriage_mm",
+                "endpoint_carriage_mm",
             )
         }
         for arm in ARMS
@@ -174,7 +220,17 @@ def encode_segments(poses: dict, knots: list[int]) -> dict:
         for arm in ARMS:
             current, target = decoded[arm], arrays[arm][end]
             commands = pose_commands(current, target)
-            endpoint = apply_commands(current, commands)
+            carriage_start = decoded_carriages[arm]
+            carriage_delta = round(
+                round(float(carriages[arm][end]), 2) - carriage_start, 2
+            )
+            if carriage_delta:
+                commands = [c for c in commands if c != "wait"] + [
+                    f"grip {carriage_delta:+.2f}"
+                ]
+            endpoint, carriage_end = apply_arm_commands(
+                current, carriage_start, commands
+            )
             vector = cv2.Rodrigues(endpoint[:3, :3] @ current[:3, :3].T)[0].reshape(3)
             for tick in range(1, end - start + 1):
                 alpha = tick / (end - start)
@@ -187,15 +243,29 @@ def encode_segments(poses: dict, knots: list[int]) -> dict:
                 errors[arm]["rotation_deg"].append(
                     rotation_error_deg(orient @ truth[:3, :3].T)
                 )
-            for key in ("position_mm", "rotation_deg"):
+                errors[arm]["carriage_mm"].append(
+                    abs(
+                        carriage_start
+                        + alpha * (carriage_end - carriage_start)
+                        - float(carriages[arm][start + tick])
+                    )
+                )
+            for key in ("position_mm", "rotation_deg", "carriage_mm"):
                 errors[arm]["endpoint_" + key].append(errors[arm][key][-1])
             evidence[arm] = {
                 "decoded_start_xyz_cm": (current[:3, 3] * 100).tolist(),
                 "source_target_xyz_cm": (target[:3, 3] * 100).tolist(),
                 "unrounded_delta_cm": ((target[:3, 3] - current[:3, 3]) * 100).tolist(),
+                "source_start_carriage_mm": float(carriages[arm][start]),
+                "decoded_start_carriage_mm": carriage_start,
+                "source_target_carriage_mm": float(carriages[arm][end]),
+                "decoded_target_carriage_mm": carriage_end,
+                "unrounded_carriage_delta_mm": float(carriages[arm][end])
+                - carriage_start,
                 "commands": commands,
             }
             step[arm], decoded[arm] = commands, endpoint
+            decoded_carriages[arm] = carriage_end
         steps.append(step)
         derivation.append(
             {"start_target_count": start, "end_target_count": end, "arms": evidence}
@@ -325,7 +395,14 @@ def convert_sample(
         ]
         for arm in ARMS
     }
-    encoded = encode_segments(poses, knots)
+    carriage_indices = {
+        arm: mapping["order"].index(f"{arm}_gripper_finger") for arm in ARMS
+    }
+    encoded = encode_segments(
+        poses,
+        knots,
+        {arm: states[:, index] * 1000 for arm, index in carriage_indices.items()},
+    )
     label = sample.get("active_subtask")
     response = {
         "progress": label["content"] if label else None,
@@ -342,9 +419,13 @@ def convert_sample(
                 "quaternion_xyzw": np.round(
                     pin.Quaternion(poses[arm][0][:3, :3]).coeffs(), 6
                 ).tolist(),
-                "carriage_mm": round(float(states[0, index] * 1000), 6),
+                "carriage_mm": round(float(states[0, index] * 1000), 2),
             }
-            for arm, index in zip(ARMS, (6, 13))
+            for arm, index in carriage_indices.items()
+        },
+        "control": {
+            "source_fps": sample["action_target"]["fps"],
+            "step_ticks": np.diff([0, *knots]).tolist(),
         },
         "history": {
             "availability": "no_verified_attempt_log",
@@ -354,6 +435,7 @@ def convert_sample(
     }
     example = {
         "status": STATUS,
+        "protocol_id": PROTOCOL_ID,
         "system": SYSTEM,
         "user": user,
         "assistant": response,
@@ -361,6 +443,7 @@ def convert_sample(
     }
     audit = {
         "status": STATUS,
+        "protocol_id": PROTOCOL_ID,
         "sample_id": sample["sample_id"],
         "knots": knots,
         "source": sample["source"],
@@ -370,14 +453,11 @@ def convert_sample(
         ],
         "source_window_seconds": knots[-1] / sample["action_target"]["fps"],
         "gripper_policy": (
-            "hold recorded current carriage position; no normalized opening inferred"
+            "relative single-carriage delta in mm; mirrored equally; "
+            "no normalization or clipping"
         ),
-        "gripper_hold_max_error_mm": {
-            arm: float(np.abs(states[:, i] - states[0, i]).max() * 1000)
-            for arm, i in zip(ARMS, (6, 13))
-        },
         "interpolation_assumption": (
-            "linear world translation + shortest-arc SO(3), "
+            "linear world translation + shortest-arc SO(3) + linear carriage, "
             "at source target times; not controller replay"
         ),
         "not_verified": [

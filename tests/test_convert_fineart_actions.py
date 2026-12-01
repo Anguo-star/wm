@@ -8,7 +8,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/data"))
+from check_fineart_action_roundtrip import pose_from_input
 from convert_fineart_actions import (
+    apply_arm_commands,
     apply_commands,
     encode_segments,
     pose_commands,
@@ -37,6 +39,54 @@ def sample_fixture():
 
 
 class FineArtConversionTests(unittest.TestCase):
+    def test_jsonl_input_pose_normalization_and_nonfinite_rejection(self):
+        state = {"position_cm": [10, 20, 30], "quaternion_xyzw": [0, 0, 2, 2]}
+        pose = pose_from_input(state)
+        np.testing.assert_allclose(pose[:3, 3], [0.1, 0.2, 0.3])
+        np.testing.assert_allclose(
+            pose[:3, :3], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], atol=1e-12
+        )
+        for field, values in [
+            ("position_cm", [float("nan"), 0, 0]),
+            ("quaternion_xyzw", [0, 0, 0, 0]),
+        ]:
+            bad = deepcopy(state)
+            bad[field] = values
+            with self.assertRaises(ValueError):
+                pose_from_input(bad)
+
+    def test_gripper_only_open_close_and_quantized_start(self):
+        poses = {
+            arm: np.repeat(np.eye(4)[None], 4, axis=0) for arm in ("left", "right")
+        }
+        carriage = {arm: [0.003, 1.234, 0.0002, 43.999] for arm in poses}
+        result = encode_segments(poses, [1, 2, 3], carriage)
+        self.assertEqual(
+            [s["right"] for s in result["steps"]],
+            [["grip +1.23"], ["grip -1.23"], ["grip +44.00"]],
+        )
+        self.assertLessEqual(result["errors_by_arm"]["right"]["max_carriage_mm"], 0.005)
+        pose, value = apply_arm_commands(
+            np.eye(4), 1.23, ["move x +1.00", "grip -1.23"]
+        )
+        self.assertAlmostEqual(pose[0, 3], 0.01)
+        self.assertEqual(value, 0.0)
+        with self.assertRaises(ValueError):
+            apply_commands(np.eye(4), ["grip +1.00"])
+        with self.assertRaises(ValueError):
+            encode_segments(poses, [3], {arm: [0, 1, 45, 0] for arm in poses})
+
+    def test_gripper_reversal_not_hidden_by_matching_endpoint(self):
+        poses = {
+            arm: np.repeat(np.eye(4)[None], 3, axis=0) for arm in ("left", "right")
+        }
+        carriage = {arm: [0, 10, 0] for arm in poses}
+        compressed = encode_segments(poses, [2], carriage)
+        self.assertEqual(compressed["steps"][0]["right"], ["wait"])
+        self.assertEqual(compressed["errors_by_arm"]["right"]["max_carriage_mm"], 10)
+        full = encode_segments(poses, [1, 2], carriage)
+        self.assertEqual(full["errors_by_arm"]["right"]["max_carriage_mm"], 0)
+
     def test_metres_to_centimetres_and_signed_zero(self):
         target = np.eye(4)
         target[:3, 3] = [-0.0293763, 0.00075654, 0.00366297]

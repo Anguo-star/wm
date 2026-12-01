@@ -67,6 +67,12 @@ def run():
         assert '<think></think>' in page.locator('#examples').inner_text()
         response = json.loads(page.locator('#sample-output').inner_text().split('</think>', 1)[1])
         assert response['progress'] == fixture['assistant_target']['progress']
+        v2 = json.loads((ROOT / 'configs/fineart_fast_v2/example.jsonl').read_text())
+        assert response == json.loads(v2['messages'][-1]['content'])
+        assert len(response['steps']) == 3
+        assert 'grip +0.01' in response['steps'][1]['right']
+        assert 'grip +0.02' in response['steps'][2]['right']
+        assert 'step_ticks: [2, 2, 2]' in page.locator('#sample-input').inner_text()
         slow = page.locator('#slow-output').inner_text()
         assert len(slow.split('</think>', 1)[0].removeprefix('<think>').strip()) > 0
         assert json.loads(slow.split('</think>', 1)[1]) == response

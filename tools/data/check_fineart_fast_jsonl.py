@@ -9,7 +9,12 @@ from copy import deepcopy
 from pathlib import Path
 
 from check_fineart_fast_template import read_commit
-from fineart_action_protocol import PROTOCOL_ID, parse_response, serialize_response
+from fineart_action_protocol import (
+    PROTOCOL_ID,
+    parse_response,
+    serialize_response,
+    validate_context,
+)
 
 
 def check_record(record, template, tokenizer):
@@ -29,6 +34,10 @@ def check_record(record, template, tokenizer):
         raise ValueError("Image path unavailable")
     answer = messages[-1]["content"]
     parsed = parse_response(answer)
+    user = json.loads(messages[1]["content"].split("\n", 4)[4])
+    validate_context(parsed, user)
+    if not messages[0]["content"].startswith("Protocol: " + PROTOCOL_ID + "\n"):
+        raise ValueError("Unexpected action protocol version")
     if serialize_response(parsed) != answer:
         raise ValueError("Assistant JSON is not canonical")
     template.set_mode("train")

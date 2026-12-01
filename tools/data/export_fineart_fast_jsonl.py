@@ -17,7 +17,12 @@ from convert_fineart_actions import (
     validate_sample,
     verify_source,
 )
-from fineart_action_protocol import PROTOCOL_ID, parse_response, serialize_response
+from fineart_action_protocol import (
+    PROTOCOL_ID,
+    parse_response,
+    serialize_response,
+    validate_context,
+)
 
 
 def swift_record(example: dict) -> dict:
@@ -34,6 +39,7 @@ def swift_record(example: dict) -> dict:
         payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False
     )
     assistant = serialize_response(example["assistant"])
+    validate_context(parse_response(assistant), payload)
     if parse_response(assistant) != example["assistant"]:
         raise ValueError("Action round-trip changed the response")
     if user.count("<image>") != 4 or "<think>" in assistant or "</think>" in assistant:
@@ -56,7 +62,9 @@ def quality_metrics(audit: dict) -> dict:
         "rotation_deg": max(
             v["max_rotation_deg"] for v in audit["errors_by_arm"].values()
         ),
-        "carriage_mm": max(audit["gripper_hold_max_error_mm"].values()),
+        "carriage_mm": max(
+            v["max_carriage_mm"] for v in audit["errors_by_arm"].values()
+        ),
     }
 
 
@@ -229,7 +237,7 @@ def export_batch(
         },
         "split": "pilot_review_only; no train/eval split assigned",
         "not_verified": [
-            "gripper-opening execution",
+            "physical gripper execution",
             "IK/collisions/control replay",
             "task success",
             "9B inference latency",

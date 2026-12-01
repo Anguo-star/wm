@@ -12,7 +12,13 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools/data"))
 from export_fineart_fast_jsonl import export_batch, swift_record
-from fineart_action_protocol import parse_arm, parse_response, serialize_response
+from fineart_action_protocol import (
+    decode_carriage,
+    parse_arm,
+    parse_response,
+    serialize_response,
+    validate_context,
+)
 
 
 def response():
@@ -30,7 +36,8 @@ def example():
         "user": {
             "task": "task",
             "current_images": dict.fromkeys(["high", "low", "left", "right"]),
-            "state": {},
+            "state": {arm: {"carriage_mm": 0.0} for arm in ("left", "right")},
+            "control": {"source_fps": 30, "step_ticks": [6]},
             "history": {},
         },
     }
@@ -71,6 +78,13 @@ class ProtocolTests(unittest.TestCase):
             ["move x +1.00", "rotate yaw +1.0"],
             ["wait", "move x +1.00"],
             ["gripper close"],
+            ["grip +0.00"],
+            ["grip +1.0"],
+            ["grip +44.01"],
+            ["grip +1.00", "grip -1.00"],
+            ["grip +1.00", "move x +1.00"],
+            ["wait", "grip +1.00"],
+            ["grip +١.٠٠"],
             [],
             "wait",
             [None],
@@ -103,6 +117,23 @@ class ProtocolTests(unittest.TestCase):
         self.assertNotIn("future", json.dumps(row))
         self.assertEqual(parse_response(row["messages"][-1]["content"]), response())
 
+    def test_relative_grip_open_close_and_context_limits(self):
+        self.assertEqual(decode_carriage(5.0, ["grip +1.23"]), 6.23)
+        self.assertEqual(decode_carriage(6.23, ["grip -6.23"]), 0.0)
+        for current, command in [
+            (0.0, "grip -0.01"),
+            (44.0, "grip +0.01"),
+            (0.001, "wait"),
+        ]:
+            with self.assertRaises(ValueError):
+                decode_carriage(current, [command])
+        ex = example()
+        ex["assistant"]["steps"][0]["right"] = ["grip +1.23"]
+        validate_context(ex["assistant"], ex["user"])
+        ex["user"]["control"]["step_ticks"] = [3, 3]
+        with self.assertRaises(ValueError):
+            validate_context(ex["assistant"], ex["user"])
+
     def test_batch_separates_quality_failures_and_duplicate_rows(self):
         rows = [
             {
@@ -119,10 +150,13 @@ class ProtocolTests(unittest.TestCase):
             error = 0.01 if sample["frame_index"] == 1 else 2.0
             audit = {
                 "errors_by_arm": {
-                    arm: {"max_position_mm": 0.2, "max_rotation_deg": 0.1}
+                    arm: {
+                        "max_position_mm": 0.2,
+                        "max_rotation_deg": 0.1,
+                        "max_carriage_mm": error,
+                    }
                     for arm in ("left", "right")
                 },
-                "gripper_hold_max_error_mm": {"left": 0.0, "right": error},
             }
             return deepcopy(example()), audit
 
