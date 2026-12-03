@@ -24,6 +24,26 @@
 
 原 Markdown 方案与数据清单仅保留历史链接入口，不再维护第二份方案正文。通用 WorldModel / JEPA / Predictor 调研仍由独立的 `index.html` 维护。
 
+### FineART FAST Dataset
+
+训练和推理共用的 Dataset 位于仓库根目录的 [`dataset/`](dataset/)。离线采样、导出和校验见 [FineART 数据处理管线](tools/data/README.md#fineart-数据处理管线)。
+
+从仓库根目录加载一个或多个分组的 `fast/index.json`：
+
+```python
+from dataset import FineARTFastDataset
+
+dataset = FineARTFastDataset.from_indexes("/批次目录/fast/index.json")
+training_row = dataset[0]
+inference_row = dataset.inference_input(0)
+```
+
+复现 nanoAstra 的 FAST ACT 时，可给 `from_indexes()` 或 `from_jsonl()` 传入 `require_progress=True`，只加载有非空 `progress` 文本的样本。默认值为 `False`，保留全部样本。
+
+Dataset 从索引加载已校验的 JSONL，取样时生成 nanoAstra 风格的 `messages + images`。训练样本包含 system、user 和原始 assistant 动作标签，推理输入由同一套渲染生成。已有单个 JSONL 时用 `from_jsonl()`。初次加载会构建 Arrow 缓存，可用 `cache_dir` 指定位置。挂载前缀变化时，用 `map_path` 映射索引里的 JSONL 路径和样本里的图片路径。
+
+[`render_fast_user`](dataset/fineart_fast.py) 支持传入回合编号和真实反馈。后续可通过 `user_renderer` 接入历史构建。
+
 ## 本地训练环境
 
 - [持久化 uv 环境、源码 Swift 启动与 FineART 数据处理计划](environments/swift/README.md)：支持当前 FAST SFT 路线，环境放在 `dataset/ag_data/wm_runtime/`。
