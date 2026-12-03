@@ -31,7 +31,7 @@ bash /opt/huawei/explorer-env/algorithm/ag_algo/startup_wm.sh --startup-check
 
 ```bash
 export work_dir=/opt/huawei/explorer-env/dataset/ag_data/code/ms-swift
-export run_shell_script=/opt/huawei/explorer-env/dataset/ag_data/code/wm/scripts/startup_from_legacy.sh
+export run_shell_script=/opt/huawei/explorer-env/dataset/ag_data/code/wmLLM/scripts/startup_from_legacy.sh
 
 export MODEL_DIR=/opt/huawei/explorer-env/dataset/ag_data/models/Qwen3.5-9B
 export TRAIN_JSONL=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_r0/train.jsonl

@@ -76,7 +76,7 @@ bash scripts/setup_swift_env.sh --relock
 venv 不包含宿主驱动；更改挂载绝对路径后应按新路径重新建环境，不能仅复制激活文件。
 
 ```bash
-cd /opt/huawei/explorer-env/dataset/ag_data/code/wm
+cd /opt/huawei/explorer-env/dataset/ag_data/code/wmLLM
 source scripts/wm_env.sh
 python scripts/check_swift_env.py --gpu
 cd "$SWIFT_DIR"
@@ -99,7 +99,7 @@ swift sft --help
 先准备模型文件与转换好的 Swift 多模态 JSONL。下面是路径示例，脚本不会替你下载模型或转换原始数据：
 
 ```bash
-cd /opt/huawei/explorer-env/dataset/ag_data/code/wm
+cd /opt/huawei/explorer-env/dataset/ag_data/code/wmLLM
 export MODEL_DIR=/opt/huawei/explorer-env/dataset/ag_data/models/Qwen3.5-9B
 export TRAIN_JSONL=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_r0/train.jsonl
 export VAL_JSONL=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_r0/val.jsonl

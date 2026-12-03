@@ -2,7 +2,11 @@
 # Select this as run_shell_script ONLY for WM jobs using the unchanged cloud entry.
 set -euo pipefail
 export WM_AG_DATA="${WM_AG_DATA:-/opt/huawei/explorer-env/dataset/ag_data}"
-export WM_ROOT="${WM_ROOT:-$WM_AG_DATA/code/wm}"
+default_root="$WM_AG_DATA/code/wmLLM"
+if [[ ! -r "$default_root/scripts/wm_env.sh" && -r "$WM_AG_DATA/code/wm/scripts/wm_env.sh" ]]; then
+    default_root="$WM_AG_DATA/code/wm"
+fi
+export WM_ROOT="${WM_ROOT:-$default_root}"
 export run_shell_script="${WM_RUN_SHELL_SCRIPT:-$WM_ROOT/scripts/train_fineart.sh}"
 if [[ -f "$run_shell_script" && "$(realpath -- "$run_shell_script")" == "$(realpath -- "${BASH_SOURCE[0]}")" ]]; then
     echo '[wm-startup] ERROR: WM_RUN_SHELL_SCRIPT cannot point to the legacy bridge itself' >&2

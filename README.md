@@ -1,8 +1,10 @@
-# WorldModel 技术调研与数据规划
+# wmLLM
+
+以同一个 LLM 在统一的语言输出空间中生成动作，并预测候选动作执行后的世界状态。
 
 ## LLM 统一操控方案
 
-**[方案 HTML](reports/nanoastra_fineart_semantic_world_model_roadmap.html)** · **[在线预览](https://htmlpreview.github.io/?https://github.com/Anguo-star/wm/blob/main/reports/nanoastra_fineart_semantic_world_model_roadmap.html)**
+**[方案 HTML](reports/nanoastra_fineart_semantic_world_model_roadmap.html)** · **[在线预览](https://htmlpreview.github.io/?https://github.com/Anguo-star/wmLLM/blob/main/reports/nanoastra_fineart_semantic_world_model_roadmap.html)**
 
 这条研究线统一在上述 HTML 更新，只保留方案主图、快慢思考路线、来源数据清单、数据构造和 prompt 输入输出示例。主图已内嵌，HTML 可单文件离线阅读；环境和验证记录单独保存，具体执行按需逐项安排。
 

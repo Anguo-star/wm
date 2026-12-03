@@ -15,7 +15,7 @@ Usage: bash startup.sh [training-script arguments...]
 
 Defaults:
   work_dir         /opt/huawei/explorer-env/dataset/ag_data/code/ms-swift
-  run_shell_script /opt/huawei/explorer-env/dataset/ag_data/code/wm/scripts/train_fineart.sh
+  run_shell_script /opt/huawei/explorer-env/dataset/ag_data/code/wmLLM/scripts/train_fineart.sh
   NPROC_PER_NODE   1 (set 8 for an eight-GPU job)
 
 WM_AG_DATA / WM_ROOT / WM_RUNTIME / WM_VENV / SWIFT_DIR may override paths.
@@ -33,7 +33,11 @@ HELP
 esac
 
 export WM_AG_DATA="${WM_AG_DATA:-/opt/huawei/explorer-env/dataset/ag_data}"
-export WM_ROOT="${WM_ROOT:-$WM_AG_DATA/code/wm}"
+default_root="$WM_AG_DATA/code/wmLLM"
+if [[ ! -r "$default_root/scripts/wm_env.sh" && -r "$WM_AG_DATA/code/wm/scripts/wm_env.sh" ]]; then
+    default_root="$WM_AG_DATA/code/wm"
+fi
+export WM_ROOT="${WM_ROOT:-$default_root}"
 [[ -r "$WM_ROOT/scripts/wm_env.sh" ]] || fail "WM environment script not found: $WM_ROOT/scripts/wm_env.sh"
 source "$WM_ROOT/scripts/wm_env.sh"
 [[ -x "$WM_VENV/bin/python" && -f "$WM_VENV/.wm-ready" ]] || \
