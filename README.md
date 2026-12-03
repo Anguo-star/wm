@@ -40,6 +40,8 @@ inference_row = dataset.inference_input(0)
 
 复现 nanoAstra 的 FAST ACT 时，可给 `from_indexes()` 或 `from_jsonl()` 传入 `require_progress=True`，只加载有非空 `progress` 文本的样本。默认值为 `False`，保留全部样本。
 
+FineART v3 的 system prompt 按机器人、坐标系、相机、夹爪、动作和返回格式组织。位置、平移和夹爪增量用 mm，旋转用度。启用 `require_progress=True` 时，system prompt 明确要求输出当前子任务文本。
+
 Dataset 从索引加载已校验的 JSONL，取样时生成 nanoAstra 风格的 `messages + images`。训练样本包含 system、user 和原始 assistant 动作标签，推理输入由同一套渲染生成。已有单个 JSONL 时用 `from_jsonl()`。初次加载会构建 Arrow 缓存，可用 `cache_dir` 指定位置。挂载前缀变化时，用 `map_path` 映射索引里的 JSONL 路径和样本里的图片路径。
 
 [`render_fast_user`](dataset/fineart_fast.py) 支持传入回合编号和真实反馈。后续可通过 `user_renderer` 接入历史构建。

@@ -10,14 +10,69 @@ CAMERAS = (
     ("cam_left_wrist", "left wrist camera"),
     ("cam_right_wrist", "right wrist camera"),
 )
+_ARCHIVED_FAST_SCHEMA = '{"progress":text_or_null,"steps":[{"left":[commands],"right":[commands]}]}.'
 
 
-def render_fast_system(robot_prompt: str) -> str:
-    """Add the view layout to the exported FineART robot and action contract."""
+def _render_fineart_system(
+    fields: dict[str, str], rules: str, views: str, require_progress: bool
+) -> str:
+    frame = json.loads(fields["Frame"])
+    effectors = json.loads(fields["Effectors"])
+    actions = json.loads(fields["Action encoding"])
+    bases = ", ".join(f"{arm} {position}" for arm, position in frame["base_positions_mm"].items())
+    ranges = []
+    for arm, effector in effectors.items():
+        minimum, maximum = effector["gripper"]["range_mm"]
+        ranges.append(f"{arm} {minimum} to {maximum} mm")
+    precision = ", ".join(
+        f"{name} (increments of {spec['quantum']} {spec['unit']}, "
+        f"{spec['decimals']} digits after the decimal point)"
+        for name, spec in actions.items()
+    )
+    rules = rules.replace(
+        "Signed decimals follow Action encoding.", f"Use signed values: {precision}."
+    )
+    rules = rules.replace(
+        "\nState is position_mm, quaternion_xyzw and carriage_mm from recorded data/FK.", ""
+    )
+    progress = 'Set "progress" to a short description of the current subtask.'
+    if not require_progress:
+        progress += " Use null if the current subtask is unknown."
+    return "\n\n".join((
+        "Use the current images and robot state to choose the next executable steps.",
+        "ROBOT\nA dual-arm robot with an end effector and a symmetric gripper on each arm.",
+        f"COORDINATE FRAME\nUse the shared {frame['handedness']}-handed {frame['name']} frame. "
+        f"The positive Z axis points {frame['z_axis']}. Arm bases in mm: {bases}.",
+        f"IMAGES\nFour current camera views appear in this order:\n{views}",
+        "GRIPPER\nThe state is the displacement of one mirrored carriage. "
+        f"Allowed ranges: {', '.join(ranges)}.",
+        f"ACTIONS\n{rules}",
+        "RESPONSE FORMAT\nReturn one JSON object without reasoning text. "
+        f"{progress}\n"
+        '{"progress":"<current subtask>","steps":[{"left":["<command>"],"right":["<command>"]}]}',
+    ))
+
+
+def render_fast_system(robot_prompt: str, *, require_progress: bool = False) -> str:
+    """Render prepared FineART prompts as robot, camera, action, and response instructions."""
     robot, separator, response = robot_prompt.strip().partition("\nMode FAST:")
     views = "\n".join(f"{index}. {name}" for index, (_, name) in enumerate(CAMERAS, 1))
+    fields = dict(line.split(": ", 1) for line in robot.splitlines() if ": " in line)
+    _, _, body = response.partition("\n")
+    schema, _, rules = body.partition("\n")
+    if (
+        schema == _ARCHIVED_FAST_SCHEMA
+        and fields.get("Protocol") == "ee_delta_mm_deg_v3"
+        and {"Frame", "Effectors", "Action encoding"} <= fields.keys()
+    ):
+        return _render_fineart_system(fields, rules, views, require_progress)
+
     sections = [robot, f"CURRENT CAMERA VIEWS\n{views}\nImages follow this order."]
     if separator:
+        if require_progress:
+            response = response.replace(
+                '"progress":text_or_null', '"progress":"<current subtask>"', 1
+            )
         sections.append(separator.lstrip("\n") + response)
     return "\n\n".join(sections)
 
@@ -71,9 +126,19 @@ class FineARTFastDataset(Sequence[dict]):
         map_path: Callable[[Path], Path] | None = None,
     ):
         if require_progress:
-            records = [row for row in records if _has_progress(row["messages"])]
+            filter_records = getattr(records, "filter", None)
+            if filter_records is None:
+                records = [row for row in records if _has_progress(row["messages"])]
+            else:
+                records = filter_records(
+                    _has_progress, input_columns=["messages"], desc="Select labeled progress"
+                )
         self.records = records
-        self.system_prompt = render_fast_system(robot_prompt) if robot_prompt else None
+        self.require_progress = require_progress
+        self.system_prompt = (
+            render_fast_system(robot_prompt, require_progress=require_progress)
+            if robot_prompt else None
+        )
         self.user_renderer = user_renderer
         self.map_path = map_path
 
@@ -111,11 +176,7 @@ class FineARTFastDataset(Sequence[dict]):
             split="train",
             cache_dir=str(cache_dir) if cache_dir is not None else None,
         )
-        if require_progress:
-            records = records.filter(
-                _has_progress, input_columns=["messages"], desc="Select labeled progress"
-            )
-        return cls(records, **options)
+        return cls(records, require_progress=require_progress, **options)
 
     @classmethod
     def from_indexes(
@@ -149,7 +210,9 @@ class FineARTFastDataset(Sequence[dict]):
         messages = row["messages"]
         roles = [message["role"] for message in messages]
         if roles == ["system", "user", "assistant"]:
-            system = render_fast_system(messages[0]["content"])
+            system = render_fast_system(
+                messages[0]["content"], require_progress=self.require_progress
+            )
         elif roles == ["user", "assistant"] and self.system_prompt is not None:
             system = self.system_prompt
         else:
