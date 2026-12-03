@@ -51,16 +51,20 @@ html{scroll-padding-top:24px}
 </tbody></table></div><p>各任务分别构造 messages + images JSONL，标签可用后混合 SFT；机器人说明与状态字段共用，按任务选择输出格式。动作回答后，没有新图却追问结果，属于预测；提供执行后的真实图再追问，属于理解或变化解读。不能把所有任务都套用“只输出动作”的 system。</p>
 <p class="note">第一步只做 FAST ACT：动作由脚本转换，progress 沿用当前有效子任务，不等待新增大模型标注。后续补状态理解、未来预测与 SLOW 数据；不是每类任务都必须先做快慢两版。机器人几何量可计算，物体关系和结果需要画面标注，未经复核的模型标签保留为伪标签。预测样本不能看到未来图；同一图可以作为其自身时刻的理解任务输入。所有同源问答和多轮样本按 episode 放在同一数据划分。</p></div>
 <p class="note">本次明确数据路线，尚未新增语义训练标签或启动批量生产。当前语义切段与可变步数输入仍待适配；CPT 和流式优化按需安排。</p></section>
-<section id="datasets"><span class="section-no">03 / DATA SOURCES</span><h2>数据清单</h2><p>FineART 是我们的起点；其余是 nanoAstra 使用的原始数据来源。先用已有数据，无需等齐所有来源。</p>
-<div class="toolbar"><label for="wm-source-search">筛选</label><input id="wm-source-search" type="search" placeholder="数据名或用途"><span id="wm-source-count" aria-live="polite">6 / 6 项</span></div>
+<section id="datasets"><span class="section-no">03 / DATA SOURCES</span><h2>数据清单</h2><p>FineART 是基础动作 SFT 的起点；Agent-as-Policy（AGP）补充大模型自主操作与真实反馈；其他数据来自 nanoAstra 的训练来源，按需扩充。</p>
+<div class="toolbar"><label for="wm-source-search">筛选</label><input id="wm-source-search" type="search" placeholder="数据名或用途"><span id="wm-source-count" aria-live="polite">8 / 8 项</span></div>
 <div class="table-wrap"><table id="wm-source-table"><thead><tr><th>数据</th><th>用途</th><th>官方入口</th><th>nanoAstra 论文用量</th></tr></thead><tbody>
 <tr><td>FineART</td><td>真机双臂、四视角、状态/动作、子任务；我们的主数据。</td><td><a href="https://huggingface.co/datasets/lerobot/FineART">lerobot/FineART</a></td><td>未列入其训练来源</td></tr>
+<tr><td>AGP · 真机轨迹</td><td>已下载（轨迹与图像完整性待核验）。GPT-6 / GPT-5.6 真机操作、工具调用、执行反馈。阶段 1：成功动作补充 SFT；阶段 2：失败识别、纠错与未来状态预测。</td><td><a href="https://huggingface.co/datasets/Agent-as-Policy/agent-as-policy/tree/main/traces">traces</a> · <a href="https://huggingface.co/datasets/Agent-as-Policy/agent-as-policy">完整数据</a></td><td>未列入其训练来源</td></tr>
+<tr><td>AGP · 仿真轨迹</td><td>下载状态待确认。大模型多轮仿真交互。阶段 1：成功轨迹作为规模化 ACT SFT 数据；阶段 2：利用执行前后观测及成功/失败结果构造状态预测与纠错监督。</td><td><a href="https://huggingface.co/datasets/Agent-as-Policy/agent-as-policy-sim">agent-as-policy-sim</a></td><td>未列入其训练来源</td></tr>
 <tr><td>Honey-Data-V2</td><td>通用视觉语言指令，混合训练以保持理解能力。</td><td><a href="https://huggingface.co/datasets/HoneyDataV2/Honey-Data-V2">HoneyDataV2/Honey-Data-V2</a></td><td>约 155 万条</td></tr>
 <tr><td>ABC-130K</td><td>真机双臂操作，扩充任务与场景。</td><td><a href="https://huggingface.co/datasets/XDOF/ABC-130k">XDOF/ABC-130k</a></td><td>1,203.4 h</td></tr>
 <tr><td>AgiBot World</td><td>真机操作，扩充本体与场景。</td><td><a href="https://huggingface.co/datasets/agibot-world/AgiBotWorld-Beta">Beta</a> · <a href="https://huggingface.co/datasets/agibot-world/AgiBotWorld-Alpha">Alpha</a></td><td>990.0 h</td></tr>
 <tr><td>HiFi-UMI</td><td>手持双臂采集，补充末端轨迹与操作覆盖。</td><td><a href="https://huggingface.co/datasets/simple-world-lab/HiFi-UMI-2K">simple-world-lab/HiFi-UMI-2K</a></td><td>1,784.6 h</td></tr>
 <tr><td>HY-UMI</td><td>手持 UMI 采集，补充真实操作覆盖。</td><td><a href="https://huggingface.co/datasets/tencent/Hy-Embodied-0.5-VLA-Data">tencent/Hy-Embodied-0.5-VLA-Data</a></td><td>1,332.5 h</td></tr>
-</tbody></table></div><p class="note">用量来自 <a href="https://arxiv.org/html/2611.29338v1">nanoAstra 论文</a>，不等于上述仓库的完整规模；官方未公开精确训练 episode 清单，AgiBot 等入口也不代表已确认其具体训练版本。下载由你自行处理。</p></section>
+</tbody></table></div><p class="note">用量来自 <a href="https://arxiv.org/html/2611.29338v1">nanoAstra 论文</a>，不等于上述仓库的完整规模；官方未公开精确训练 episode 清单，AgiBot 等入口也不代表已确认其具体训练版本。其他数据按需下载。</p>
+<h3>分阶段使用</h3><div class="pipeline"><div><b>阶段 1A · 基础动作 SFT</b><p>先用 FineART 比较原始动作与 nanoAstra 式切段/编码，建立同基座、同数据的动作基线。</p></div><div><b>阶段 1B · 交互动作 SFT</b><p>加入 AGP 成功轨迹：仿真提供规模，真机补充真实操作与反馈；先做 FAST ACT，不要求思考文本。对比 FineART 单独训练与混合训练。</p></div><div><b>阶段 2 · 语言状态预测闭环</b><p>复用 FineART 与 AGP 的动作前后观测，构造 PREDICT / DESCRIBE / COMPARE；从经验证的失败及恢复片段学习纠错，不引入视觉 WM。</p></div></div>
+<p class="note">AGP 先对齐工具调用、机器人坐标/单位、观测与执行反馈；保留无法无损转换的工具及本体配置。失败动作不直接作为正确 ACT 标签；未来观测只用于预测监督与核验。按 episode 划分并隔离评测任务/初始场景。离线轨迹可做 SFT，在线 RL 仍需独立可交互环境。</p></section>
 <section id="data-plan"><span class="section-no">04 / DATA CONSTRUCTION</span><h2>同一条真实轨迹，构造快慢两类监督</h2>
 <div class="pipeline"><div><b>读取与对齐</b><p>按时间对齐四视角、机器人状态、动作和当前有效子任务，保留来源及真实历史。FineART 有子任务描述，没有每帧完整视觉描述。</p></div><div><b>动作与语义</b><p>动作数值从原始轨迹确定性计算。借鉴 nanoAstra：用本机 FK 转末端轨迹，按抓放、停顿、转向和子任务边界切语义段，再拟合短动作原语。</p></div><div><b>快慢共享</b><p>同一轨迹可构造动作、状态理解、未来预测及变化解读问答。未来帧对预测任务仅作标签证据；对该时刻的理解任务可作输入。SLOW 后续补有依据的推演。</p></div></div>
 <div class="table-wrap"><table><thead><tr><th>内容</th><th>如何构造</th></tr></thead><tbody>
