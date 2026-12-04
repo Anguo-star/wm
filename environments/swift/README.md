@@ -118,7 +118,7 @@ export MODEL_DIR=/opt/huawei/explorer-env/dataset/ag_data/models/Qwen3-VL-2B-Ins
 bash scripts/run_train.sh --dry-run
 # 单卡小样本验证
 CUDA_VISIBLE_DEVICES=0 FINEART_TRAIN_SAMPLES=8 FINEART_VAL_SAMPLES=2 \
-  bash scripts/run_train.sh --max_steps 1 --gradient_accumulation_steps 1 --eval_steps 1 --save_steps 1
+  bash scripts/run_train.sh --MAX_STEPS=1 --GRADIENT_ACCUMULATION_STEPS=1 --EVAL_INTERVAL=1 --SAVE_INTERVAL=1
 ```
 
 默认 BF16 LoRA、冻结视觉主干和 projector、SDPA、非思考模式、长度 4096、每卡 batch=1、梯度累积 8。

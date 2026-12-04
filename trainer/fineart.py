@@ -13,9 +13,9 @@ from pathlib import Path
 
 # Override names in Swift SFT and Megatron-SWIFT, in that order.
 OVERRIDES = {
-    "SAVE_STEPS": ("save_steps", "save_steps"),
+    "SAVE_INTERVAL": ("save_steps", "save_steps"),
     "SAVE_TOTAL_LIMIT": ("save_total_limit", "save_total_limit"),
-    "EVAL_STEPS": ("eval_steps", "eval_steps"),
+    "EVAL_INTERVAL": ("eval_steps", "eval_steps"),
     "LOGGING_STEPS": ("logging_steps", "logging_steps"),
     "SAVE_STRATEGY": ("save_strategy", None),
     "EVAL_STRATEGY": ("eval_strategy", None),

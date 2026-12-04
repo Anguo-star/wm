@@ -198,18 +198,23 @@ def test_training_preset_and_explicit_overrides(tmp_path):
     defaults = argv()
     assert defaults[1:4] == ['-m', 'swift.cli.main', 'sft']
     assert Path(defaults[4]).name == 'fineart_sft.yaml'
-    assert '--save_steps' not in defaults and '--learning_rate' not in defaults
+    assert not {'--save_steps', '--eval_steps', '--learning_rate'}.intersection(defaults)
     numeric_loss = argv('--NUM_LOSS_WEIGHT=0.3')
     assert numeric_loss[numeric_loss.index('--loss_type') + 1] == 'fineart_num_loss'
     assert str(STARTUP.parents[1] / 'loss/fineart_num_loss.py') in numeric_loss
-    overrides = argv('--SAVE_STEPS=25', '--OPTIMIZER', 'adamw_torch', LEARNING_RATE='0.00002')
-    for flag, value in (('--save_steps', '25'), ('--optim', 'adamw_torch'), ('--learning_rate', '0.00002')):
+    overrides = argv('--SAVE_INTERVAL=25', '--OPTIMIZER', 'adamw_torch',
+                     EVAL_INTERVAL='50', LEARNING_RATE='0.00002')
+    for flag, value in (('--save_steps', '25'), ('--eval_steps', '50'),
+                        ('--optim', 'adamw_torch'), ('--learning_rate', '0.00002')):
         assert overrides[overrides.index(flag) + 1] == value
-    fp8 = argv('--FP8_RECIPE=tensorwise', '--OPTIMIZER=adam', TRAIN_PRECISION='fp8')
+    fp8 = argv('--FP8_RECIPE=tensorwise', '--OPTIMIZER=adam', '--EVAL_INTERVAL', '40',
+               TRAIN_PRECISION='fp8', SAVE_INTERVAL='20')
     assert fp8[1:4] == ['-m', 'swift.cli._megatron.main', 'sft']
     assert Path(fp8[4]).name == 'fineart_megatron.yaml'
     assert fp8[fp8.index('--optimizer') + 1] == 'adam'
     assert fp8[fp8.index('--fp8_format') + 1] == 'hybrid'
+    assert fp8[fp8.index('--save_steps') + 1] == '20'
+    assert fp8[fp8.index('--eval_steps') + 1] == '40'
     assert fp8[fp8.index('--num_train_epochs') + 1] == '1'
     limited = argv('--TRAIN_PRECISION=fp8', '--MAX_STEPS=1')
     assert limited[limited.index('--train_iters') + 1] == '1'

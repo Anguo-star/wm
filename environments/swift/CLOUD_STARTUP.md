@@ -30,7 +30,7 @@ bash /opt/huawei/algorithm/ag_algo/startup.sh \
   --MODEL_DIR=/opt/huawei/dataset/ag_data/models/Qwen3-VL-2B-Instruct \
   --SAVE_DIR=/opt/huawei/dataset/ag_data/wm_runtime/outputs/fast-2b-smoke \
   --FINEART_TRAIN_SAMPLES=8 --FINEART_VAL_SAMPLES=2 \
-  --max_steps 1 --gradient_accumulation_steps 1 --eval_steps 1 --save_steps 1
+  --MAX_STEPS=1 --GRADIENT_ACCUMULATION_STEPS=1 --EVAL_INTERVAL=1 --SAVE_INTERVAL=1
 ```
 
 加 `--dry-run` 打印 Swift 命令。`MODEL_DIR` 可换成 `models/Qwen/Qwen3.8-27B` 的绝对路径，
@@ -47,7 +47,8 @@ Swift 根据轮数计算训练步数。
 
 | 任务设置 | Swift SFT 默认 | Megatron-SWIFT 默认 |
 | --- | --- | --- |
-| `SAVE_STEPS` / `EVAL_STEPS` | 100 / 100 | 100 / 100 |
+| `SAVE_INTERVAL`（每隔多少次参数更新保存） | 100 | 100 |
+| `EVAL_INTERVAL`（每隔多少次参数更新验证） | 100 | 100 |
 | `SAVE_TOTAL_LIMIT` | 2 | 2 |
 | `LEARNING_RATE` | `1e-4` | `1e-4` |
 | `OPTIMIZER` | `adamw_torch_fused` | `adam` |
@@ -57,7 +58,7 @@ Swift 根据轮数计算训练步数。
 | `TRAIN_PRECISION` | `bf16` | `bf16` |
 | `NUM_LOSS_WEIGHT` | 0 | 由 Swift SFT 提供 |
 
-例如 `--SAVE_STEPS=500 --LEARNING_RATE=2e-5 --OPTIMIZER=adamw_torch`。
+可传 `--SAVE_INTERVAL=500 --EVAL_INTERVAL=100`，每完成 500 次参数更新保存一次，每完成 100 次验证一次。
 可用 `bash scripts/run_train.sh --TRAINER=fineart --help` 查看任务变量，Swift 原生参数继续透传。
 `TRAIN_PRECISION=fp8` 选择 Megatron-SWIFT 的 FP8 混合精度，默认 `FP8_FORMAT=hybrid`、
 `FP8_RECIPE=delayed`。入口会选择共享盘的 `wm_runtime/envs/swift-fp8-py312`。可用 `WM_VENV`
