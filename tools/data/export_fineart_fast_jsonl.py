@@ -5,15 +5,19 @@ import argparse
 import hashlib
 import json
 import math
+import os
+from array import array
 from collections import Counter
 from pathlib import Path
 
 import cv2
 import numpy as np
 from convert_fineart_actions import (
+    FineARTSourceReader,
     convert_sample,
     load_fk,
     sha,
+    system_prompt,
     validate_sample,
     verify_source,
 )
@@ -91,15 +95,41 @@ def export_batch(
     out: Path,
     fk,
     mapping: dict,
-    knots: list[int],
+    knots: list[int] | None,
     limits: dict,
     limit: int = 0,
     profile=DEFAULT_PROFILE,
+    system_file: Path | None = None,
+    *,
+    resume: bool = False,
 ) -> dict:
     """Quarantine invalid rows; publish data files only after processing finishes."""
     if limit < 0 or any(not math.isfinite(x) or x <= 0 for x in limits.values()):
         raise ValueError("Invalid limit or quality thresholds")
-    out.mkdir(parents=True, exist_ok=False)
+    if resume and (out / "pipeline_complete.json").exists():
+        raise FileExistsError(f"Output is already verified: {out}")
+    out.mkdir(parents=True, exist_ok=resume)
+    shared_system = (
+        None if knots is not None else system_prompt(profile, variable_steps=True)
+    )
+    if shared_system is not None:
+        prompt_path = out / "system_prompt.txt"
+        for configured_prompt in (
+            system_file,
+            prompt_path if prompt_path.exists() else None,
+        ):
+            if (
+                configured_prompt is not None
+                and configured_prompt.read_text(encoding="utf-8") != shared_system
+            ):
+                raise ValueError(
+                    "Shared system file differs from the configured prompt"
+                )
+        if not prompt_path.exists():
+            if system_file is None:
+                prompt_path.write_text(shared_system, encoding="utf-8")
+            else:
+                prompt_path.symlink_to(os.path.relpath(system_file, out))
     seen, episodes = set(), set()
     counts = Counter(
         {
@@ -115,7 +145,8 @@ def export_batch(
         }
     )
     tasks = {}
-    measured = []
+    measured = {key: array("d") for key in limits}
+    source_reader = FineARTSourceReader(mapping)
     with (
         (out / "candidates.jsonl.partial").open("w") as accepted,
         (out / "audit.jsonl.partial").open("w") as audits,
@@ -137,20 +168,32 @@ def export_batch(
                 episodes.add(sample["episode_index"])
                 task = tasks.setdefault(sample["task"], Counter())
                 task["examined"] += 1
-                validate_sample(sample, knots)
-                verification = verify_source(sample, knots[-1], mapping)
+                if (knots is None) != ("decision" in sample):
+                    raise ValueError(
+                        "Event and fixed-window manifests require different modes"
+                    )
+                row_knots = sample["decision"]["knots"] if knots is None else knots
+                validate_sample(sample, row_knots)
+                verification = verify_source(
+                    sample, row_knots[-1], mapping, reader=source_reader
+                )
                 for item in sample["current_images"]:
                     image = cv2.imread(item["path"])
                     if image is None or image.shape[:2] != (360, 640):
                         raise ValueError("Current image does not decode to 640x360")
                 counts["source_verified"] += 1
                 stage = "conversion"
-                example, audit = convert_sample(sample, fk, mapping, knots, profile)
+                example, audit = convert_sample(sample, fk, mapping, row_knots, profile)
                 stage = "protocol_validation"
                 record = swift_record(example, profile)
+                if shared_system is not None:
+                    if record["messages"][0]["content"] != shared_system:
+                        raise ValueError("Inconsistent system prompt in event batch")
+                    del record["messages"][0]
                 metrics = quality_metrics(audit)
                 reasons = quality_reasons(metrics, limits)
-                measured.append(metrics)
+                for key, values in measured.items():
+                    values.append(metrics[key])
                 counts["protocol_roundtrip_passed"] += 1
                 audit.update(
                     {
@@ -208,12 +251,12 @@ def export_batch(
     distributions = (
         {
             key: {
-                label: float(np.percentile([r[key] for r in measured], q))
+                label: float(np.percentile(values, q))
                 for label, q in [("median", 50), ("p95", 95), ("max", 100)]
             }
-            for key in limits
+            for key, values in measured.items()
         }
-        if measured
+        if counts["protocol_roundtrip_passed"]
         else {}
     )
     return {
@@ -231,7 +274,12 @@ def export_batch(
         "manifest_sha256": sha(manifest),
         "files_sha256": {
             name: sha(out / name)
-            for name in ("candidates.jsonl", "audit.jsonl", "rejected.jsonl")
+            for name in (
+                "candidates.jsonl",
+                "audit.jsonl",
+                "rejected.jsonl",
+                *(["system_prompt.txt"] if shared_system is not None else []),
+            )
         },
         "source_code_sha256": {
             name: sha(Path(__file__).with_name(name))
@@ -263,7 +311,13 @@ def main() -> None:
         / "configs/nanoastra_baseline/fineart_geometry.lock.json",
     )
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--knots", type=int, nargs="+", default=[6])
+    parser.add_argument(
+        "--resume", action="store_true", help="Reuse an unfinished output directory"
+    )
+    parser.add_argument("--system-file", type=Path)
+    segmentation = parser.add_mutually_exclusive_group()
+    segmentation.add_argument("--knots", type=int, nargs="+", default=[6])
+    segmentation.add_argument("--manifest-knots", action="store_true")
     parser.add_argument(
         "--limit", type=int, default=0, help="0 processes the prepared manifest"
     )
@@ -280,7 +334,16 @@ def main() -> None:
         "carriage_mm": args.max_carriage_mm,
     }
     summary = export_batch(
-        args.manifest, args.out, fk, mapping, args.knots, limits, args.limit, profile
+        args.manifest,
+        args.out,
+        fk,
+        mapping,
+        None if args.manifest_knots else args.knots,
+        limits,
+        args.limit,
+        profile,
+        args.system_file,
+        resume=args.resume,
     )
     summary["geometry_lock_sha256"] = sha(args.geometry_lock)
     (args.out / "summary.json").write_text(

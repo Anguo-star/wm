@@ -4,15 +4,18 @@
 import argparse
 import hashlib
 import json
+from itertools import zip_longest
 from pathlib import Path
 
 import cv2
 import numpy as np
 from convert_fineart_actions import (
     ARMS,
+    FineARTSourceReader,
     apply_arm_commands,
     load_fk,
     rotation_error_deg,
+    sample_control,
     sha,
     validate_sample,
     verify_source,
@@ -73,16 +76,17 @@ def rounding_limits(profile):
     return input_limits, endpoints
 
 
-def check_row(record, sample, knots, fk, mapping, profile=DEFAULT_PROFILE):
+def check_row(record, sample, knots, fk, mapping, profile=DEFAULT_PROFILE, reader=None):
     input_limits, _ = rounding_limits(profile)
-    user = json.loads(record["messages"][1]["content"].split("\n", 4)[4])
+    user = json.loads(record["messages"][-2]["content"].split("\n", 4)[4])
     response = parse_response(record["messages"][-1]["content"], profile)
     validate_context(response, user, profile)
     states = validate_sample(sample, knots)
-    verify_source(sample, knots[-1], mapping)
+    verify_source(sample, knots[-1], mapping, reader=reader)
     if (
-        user["control"]["step_ticks"] != np.diff([0, *knots]).tolist()
-        or user["control"]["source_fps"] != sample["action_target"]["fps"]
+        user.get("control") != sample_control(sample, knots)
+        or len(response["steps"]) != len(knots)
+        or ("decision" in sample and sample["decision"]["knots"] != knots)
         or user["task"] != sample["task"]
         or record["images"] != [item["path"] for item in sample["current_images"]]
     ):
@@ -169,10 +173,6 @@ def main():
     args = parser.parse_args()
     profile = load_profile(args.robot_profile)
     fk, mapping = load_fk(args.assets, args.geometry_lock)
-    samples = {
-        s["sample_id"]: s
-        for s in map(json.loads, args.manifest.read_text().splitlines())
-    }
     report = {
         "protocol_id": PROTOCOL_ID,
         "action_profile": profile_identity(profile),
@@ -191,42 +191,80 @@ def main():
         if summary["robot_profile_sha256"] != profile_hash(profile):
             raise ValueError("Export profile differs from checker profile")
         limits = summary["review_limits_not_robot_safety_limits"]
-        audits = {
-            a["export_line"]: a
-            for a in map(
-                json.loads, (directory / "audit.jsonl").read_text().splitlines()
-            )
-            if a["export_line"] is not None
+        passed, failures = 0, []
+        max_errors = {
+            section: dict.fromkeys(limits, 0.0)
+            for section in ("path_max", "endpoint_max")
         }
-        passed, failures, checks = 0, [], []
-        for line_number, line in enumerate(
-            (directory / "candidates.jsonl").read_text().splitlines(), 1
+        grip_commands = dict.fromkeys(("opening", "closing"), 0)
+        reader = FineARTSourceReader(mapping)
+        with (
+            args.manifest.open() as source,
+            (directory / "audit.jsonl").open() as audit_stream,
+            (directory / "candidates.jsonl").open() as exported,
         ):
-            try:
-                audit = audits[line_number]
-                if hashlib.sha256(line.encode()).hexdigest() != audit["record_sha256"]:
-                    raise ValueError("JSONL record differs from audit hash")
-                check = check_row(
-                    json.loads(line),
-                    samples[audit["sample_id"]],
-                    audit["knots"],
-                    fk,
-                    mapping,
-                    profile,
-                )
-                for key in limits:
+            source_row = 0
+            audits = (
+                audit
+                for audit in map(json.loads, audit_stream)
+                if audit["export_line"] is not None
+            )
+            for line_number, (raw, audit) in enumerate(
+                zip_longest(exported, audits), 1
+            ):
+                try:
                     if (
-                        check["path_max"][key] > limits[key]
-                        or check["endpoint_max"][key] > rounding[key]
+                        raw is None
+                        or audit is None
+                        or audit["export_line"] != line_number
                     ):
-                        raise ValueError(
-                            f"Decoded {key} exceeds path or rounding limit: {check}"
-                        )
-                checks.append(check)
-                passed += 1
-            except (ValueError, KeyError, TypeError, OSError) as error:
-                failures.append({"line": line_number, "error": str(error)})
-        if passed + len(failures) != len(audits) or not passed:
+                        raise ValueError("Missing or out-of-order audit record")
+                    if audit["manifest_line"] <= source_row:
+                        raise ValueError("Audit manifest lines must be increasing")
+                    while source_row < audit["manifest_line"]:
+                        row = next(source)
+                        source_row += 1
+                    sample = json.loads(row)
+                    if audit["sample_id"] != sample["sample_id"]:
+                        raise ValueError("Audit sample ID differs from source")
+                    line = raw.rstrip("\n")
+                    if (
+                        hashlib.sha256(line.encode()).hexdigest()
+                        != audit["record_sha256"]
+                    ):
+                        raise ValueError("JSONL record differs from audit hash")
+                    check = check_row(
+                        json.loads(line),
+                        sample,
+                        audit["knots"],
+                        fk,
+                        mapping,
+                        profile,
+                        reader,
+                    )
+                    for key in limits:
+                        if (
+                            check["path_max"][key] > limits[key]
+                            or check["endpoint_max"][key] > rounding[key]
+                        ):
+                            raise ValueError(
+                                f"Decoded {key} exceeds path or rounding limit: {check}"
+                            )
+                    for section, values in max_errors.items():
+                        for key in values:
+                            values[key] = max(values[key], check[section][key])
+                    for sign in grip_commands:
+                        grip_commands[sign] += check["grip_commands"][sign]
+                    passed += 1
+                except (
+                    ValueError,
+                    KeyError,
+                    TypeError,
+                    OSError,
+                    StopIteration,
+                ) as error:
+                    failures.append({"line": line_number, "error": str(error)})
+        if not passed:
             failures.append(
                 {"line": None, "error": "Missing or empty exported records"}
             )
@@ -236,16 +274,8 @@ def main():
             "passed": passed,
             "failures": failures,
             "endpoint_rounding_limits": rounding,
-            "max_errors": {
-                section: {key: max(c[section][key] for c in checks) for key in limits}
-                for section in ("path_max", "endpoint_max")
-            }
-            if checks
-            else {},
-            "grip_commands": {
-                sign: sum(c["grip_commands"][sign] for c in checks)
-                for sign in ("opening", "closing")
-            },
+            "max_errors": max_errors if passed else {},
+            "grip_commands": grip_commands,
         }
         report["exports"].append(result)
         print(json.dumps(result), flush=True)

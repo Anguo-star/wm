@@ -5,11 +5,13 @@ import argparse
 import hashlib
 import json
 import os
+from collections import Counter
 from copy import deepcopy
 from pathlib import Path
 
 from check_fineart_fast_template import read_commit
 from fineart_action_protocol import parse_response, serialize_response, validate_context
+from fineart_token_lengths import TOKEN_FIELDS, token_stats
 from robot_profile import (
     DEFAULT_PROFILE,
     DEFAULT_PROFILE_PATH,
@@ -20,26 +22,30 @@ from robot_profile import (
 )
 
 
-def check_record(record, template, tokenizer, profile=DEFAULT_PROFILE):
+def check_record(record, template, tokenizer, profile=DEFAULT_PROFILE, system=None):
     if set(record) != {"messages", "images"}:
         raise ValueError("Expected only messages and images")
     messages = record["messages"]
-    if [m["role"] for m in messages] != ["system", "user", "assistant"]:
-        raise ValueError("Expected system, user, assistant roles")
+    expected_roles = (
+        ["system", "user", "assistant"] if system is None else ["user", "assistant"]
+    )
+    if [m["role"] for m in messages] != expected_roles:
+        raise ValueError(f"Expected message roles: {expected_roles}")
     if any(
         set(m) != {"role", "content"} or not isinstance(m["content"], str)
         for m in messages
     ):
         raise ValueError("Invalid message shape")
-    if len(record["images"]) != 4 or messages[1]["content"].count("<image>") != 4:
+    if len(record["images"]) != 4 or messages[-2]["content"].count("<image>") != 4:
         raise ValueError("Expected four image paths and placeholders")
     if not all(Path(path).is_file() for path in record["images"]):
         raise ValueError("Image path unavailable")
     answer = messages[-1]["content"]
     parsed = parse_response(answer, profile)
-    user = json.loads(messages[1]["content"].split("\n", 4)[4])
+    user = json.loads(messages[-2]["content"].split("\n", 4)[4])
     validate_context(parsed, user, profile)
-    if not messages[0]["content"].startswith(
+    prompt = messages[0]["content"] if system is None else system
+    if not prompt.startswith(
         "Protocol: " + PROTOCOL_ID + "\nRobot profile: " + profile["profile_id"] + "\n"
     ):
         raise ValueError("Unexpected action protocol version")
@@ -84,16 +90,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--jsonl", type=Path, nargs="+", required=True)
     parser.add_argument("--model", type=Path, required=True)
-    parser.add_argument("--max-length", type=int, default=4096)
+    parser.add_argument(
+        "--max-length", type=int, help="Optional limit for a training-budget check"
+    )
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--system-file", type=Path)
     parser.add_argument("--robot-profile", type=Path, default=DEFAULT_PROFILE_PATH)
     args = parser.parse_args()
+    if args.max_length is not None and args.max_length < 1:
+        parser.error("--max-length must be positive")
     profile = load_profile(args.robot_profile)
     os.environ.update(
         HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", IMAGE_MAX_TOKEN_NUM="512"
     )
     os.environ.setdefault("OMP_NUM_THREADS", "4")
-    import numpy as np
     import swift
     import transformers
     from swift.model import get_model_processor
@@ -105,6 +115,7 @@ def main():
         download_model=False,
         model_type="qwen3_5",
     )
+    system = args.system_file.read_text(encoding="utf-8") if args.system_file else None
     template = get_template(
         processor,
         template_type="qwen3_5",
@@ -112,18 +123,23 @@ def main():
         truncation_strategy="raise",
         add_non_thinking_prefix=True,
         enable_thinking=False,
+        default_system=system,
     )
+    # Swift substitutes the model context when max_length is omitted during setup.
+    template.max_length = args.max_length
     files = []
     for path in args.jsonl:
-        rows, failures = [], []
+        measures = {key: Counter() for key in TOKEN_FIELDS}
+        passed, failures = 0, []
         with path.open() as source:
             for number, line in enumerate(source, 1):
                 try:
-                    rows.append(
-                        check_record(
-                            json.loads(line), template, processor.tokenizer, profile
-                        )
+                    lengths = check_record(
+                        json.loads(line), template, processor.tokenizer, profile, system
                     )
+                    for key, histogram in measures.items():
+                        histogram[lengths[key]] += 1
+                    passed += 1
                 except (
                     ValueError,
                     KeyError,
@@ -132,30 +148,31 @@ def main():
                     StopIteration,
                 ) as error:
                     failures.append({"line": number, "error": str(error)})
-        if not rows and not failures:
+        if not passed and not failures:
             failures.append({"line": None, "error": "Empty JSONL"})
         stats = (
-            {
-                key: {
-                    "min": min(r[key] for r in rows),
-                    "median": float(np.median([r[key] for r in rows])),
-                    "max": max(r[key] for r in rows),
-                }
-                for key in rows[0]
-            }
-            if rows
+            {key: token_stats(histogram) for key, histogram in measures.items()}
+            if passed
             else {}
         )
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
         files.append(
             {
                 "path": str(path),
-                "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                "passed": len(rows),
+                "sha256": digest,
+                "passed": passed,
                 "failures": failures,
                 "tokens": stats,
             }
         )
-        print(json.dumps(files[-1], ensure_ascii=False), flush=True)
+        print(
+            json.dumps(
+                {"path": str(path), "passed": passed, "failures": failures},
+                ensure_ascii=False,
+            ),
+            flush=True,
+        )
     report = {
         "status": "passed" if not any(f["failures"] for f in files) else "failed",
         "protocol_id": PROTOCOL_ID,
@@ -164,6 +181,9 @@ def main():
         "files": files,
         "model_processor": str(args.model),
         "loaded_weights": False,
+        "system_sha256": hashlib.sha256(system.encode()).hexdigest()
+        if system is not None
+        else None,
         "max_length": args.max_length,
         "swift_version": swift.__version__,
         "transformers_version": transformers.__version__,

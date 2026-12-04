@@ -1,64 +1,89 @@
-# WM 云侧入口与旧任务共存
+# 本机和云端训练入口
 
-旧入口 `/opt/huawei/explorer-env/algorithm/ag_algo/startup.sh` 已从备份原样恢复，内容与权限一致。
-旧任务保留原来的 `work_dir`、`run_shell_script` 和环境配置。
-WM 的独立入口是 `algorithm/ag_algo/startup_wm.sh`，源文件维护在 `wm/scripts/startup.sh`，
-后续只更新 WM 入口，不覆盖共享的旧 `startup.sh`。
-任务代码继续放在 `wm`，框架源码仍在 `ms-swift`。
+`scripts/run_train.sh` 是 wmLLM 的训练入口。云任务通过平台的 `algorithm/ag_algo/startup.sh`
+调用它，本机可直接运行。入口定位已安装环境、设置 CUDA 库和分布式拓扑，再执行选中的 trainer。
 
-启动顺序：挂载路径检查 → 激活持久化环境 → 选择 CUDA 库与通信配置 → 切换 work_dir → 执行任务脚本。
-启动过程不安装依赖、不更新源码、不下载模型。
-
-WM 入口已通过真实环境 GPU 检查、FineART 脚本 dry-run 和当前 `eth0` 容器的双卡
-BF16 / NCCL all-reduce。恢复旧入口后新增旧入口转接测试，共 18 项入口集成测试。
-没有启动正式训练。WM 部署位置及旧入口恢复校验记录在
-`wm_runtime/logs/cloud-startup-deployment.json`。
+`--TRAINER=fineart` 选择 [FineART 训练任务](../../trainer/fineart.py)，也是默认值。新增任务时，将 Python
+入口放到 `trainer/<名称>.py`，再传 `--TRAINER=<名称>`。训练参数原样交给任务入口。
 
 ## 先检查环境
 
 ```bash
-bash /opt/huawei/explorer-env/algorithm/ag_algo/startup_wm.sh --startup-help
-bash /opt/huawei/explorer-env/algorithm/ag_algo/startup_wm.sh --startup-check
+bash scripts/run_train.sh --startup-help
+bash scripts/run_train.sh --startup-check
 ```
 
 `--startup-check` 验证源码导入路径、运行库和单卡 BF16 反向传播，不需要设置模型和数据，
 不进入训练。检查输出由平台采集到任务日志。
 
-## 平台固定执行旧 startup.sh 时，单独配置 WM 任务
+## 云端启动
 
-下面模型和数据路径是示例，需替换为已准备好的权重、转换后的 train/val JSONL。
-只有 WM 新任务使用以下转接脚本；旧任务的配置不变。
+FAST 数据处理和训练都使用平台的 `algorithm/ag_algo/startup.sh`。训练任务通过
+`run_shell_script` 选择 `scripts/run_train.sh`。
 
 ```bash
-export work_dir=/opt/huawei/explorer-env/dataset/ag_data/code/ms-swift
-export run_shell_script=/opt/huawei/explorer-env/dataset/ag_data/code/wmLLM/scripts/startup_from_legacy.sh
+export work_dir=/opt/huawei/dataset/ag_data/code/wmLLM
+export run_shell_script=scripts/run_train.sh
+export NPROC_PER_NODE=1
 
-export MODEL_DIR=/opt/huawei/explorer-env/dataset/ag_data/models/Qwen3.5-9B
-export TRAIN_JSONL=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_r0/train.jsonl
-export VAL_JSONL=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_r0/val.jsonl
-export OUTPUT_DIR=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/outputs/fineart_r0_run01
-export NPROC_PER_NODE=8
-export DEEPSPEED=zero2
-
-# 只检查路径并打印训练命令
-bash /opt/huawei/explorer-env/algorithm/ag_algo/startup.sh --dry-run --max_steps 20
-# 真正启动：平台入口保持原文件，仅 WM 任务选择自己的 run_shell_script
-bash /opt/huawei/explorer-env/algorithm/ag_algo/startup.sh --max_steps 20
+bash /opt/huawei/algorithm/ag_algo/startup.sh \
+  --MODEL_DIR=/opt/huawei/dataset/ag_data/models/Qwen3-VL-2B-Instruct \
+  --SAVE_DIR=/opt/huawei/dataset/ag_data/wm_runtime/outputs/fast-2b-smoke \
+  --FINEART_TRAIN_SAMPLES=8 --FINEART_VAL_SAMPLES=2 \
+  --max_steps 1 --gradient_accumulation_steps 1 --eval_steps 1 --save_steps 1
 ```
 
-调用链为：旧 `startup.sh` → `startup_from_legacy.sh` → WM `scripts/startup.sh` → `train_fineart.sh`。
-转接脚本会在 WM 子进程中清理旧入口强制注入的通信参数，再由 WM 入口重建配置、过滤旧 Python 库路径。
-这些操作不修改父进程、旧入口文件或其他任务。可通过 `WM_RUN_SHELL_SCRIPT` 为 WM 选择其他任务脚本；
-该变量不要指向转接脚本本身。仅检查完整转接链路时，把上面末尾参数改为 `--startup-check`。
+加 `--dry-run` 打印 Swift 命令。`MODEL_DIR` 可换成 `models/Qwen/Qwen3.8-27B` 的绝对路径，
+Swift 根据权重识别模型类型和模板。Dataset 默认读 `wm_share/data` 下的全量 FAST 索引，
+最后一组用于验证，默认取 128 条验证样本。可传 `WM_DATA_ROOT`、`FINEART_GROUPS_DIR`、
+`FINEART_VAL_GROUP` 和 `FINEART_POSITION_UNIT`。数据读取时默认使用 cm 平移，验证也用同一转换。
+已有 Swift train/val JSONL 时，可直接通过 `TRAIN_JSONL`、`VAL_JSONL` 指定。
 
-若平台允许直接选择脚本，也可以执行 `startup_wm.sh`。此时 `work_dir` 默认为本地 Swift 仓库，
-`run_shell_script` 默认为 `wm/scripts/train_fineart.sh`，两者可以省略。
+默认配方见 [Swift SFT](../../configs/training/fineart_sft.yaml) 和
+[Megatron-SWIFT](../../configs/training/fineart_megatron.yaml)。任务可用环境变量或 `--NAME=value`
+覆盖配方，也可用 `TRAIN_CONFIG` 选择另一份 Swift YAML。Megatron 的默认配方训练一轮。
+可用 `MAX_STEPS` 指定步数，或用 `NUM_TRAIN_EPOCHS` 指定轮数。两者均设置时，
+Swift 根据轮数计算训练步数。
 
-默认 `NPROC_PER_NODE=1`，使用八卡需显式设为 8；脚本保留 `CUDA_VISIBLE_DEVICES`。
-除 `--startup-help` 和 `--startup-check` 外，所有参数逐项原样传给 `run_shell_script`。
-`run_shell_script` 支持绝对路径，以及相对 `work_dir` 的路径，路径可以包含空格。
-入口用 `exec bash` 交接给任务脚本，保留任务退出码，不增加后台进程或日志转发管道。
-`run_shell_script` 应指向具体任务脚本，不能指向平台入口自身。
+| 任务设置 | Swift SFT 默认 | Megatron-SWIFT 默认 |
+| --- | --- | --- |
+| `SAVE_STEPS` / `EVAL_STEPS` | 100 / 100 | 100 / 100 |
+| `SAVE_TOTAL_LIMIT` | 2 | 2 |
+| `LEARNING_RATE` | `1e-4` | `1e-4` |
+| `OPTIMIZER` | `adamw_torch_fused` | `adam` |
+| `LR_SCHEDULER_TYPE` / `WARMUP_RATIO` | `cosine` / `0.03` | `cosine` / `0.03` |
+| `WEIGHT_DECAY` | `0.1` | `0.1` |
+| `MAX_LENGTH` / `NUM_TRAIN_EPOCHS` | 4096 / 1 | 4096 / 1 |
+| `TRAIN_PRECISION` | `bf16` | `bf16` |
+| `NUM_LOSS_WEIGHT` | 0 | 由 Swift SFT 提供 |
+
+例如 `--SAVE_STEPS=500 --LEARNING_RATE=2e-5 --OPTIMIZER=adamw_torch`。
+可用 `bash scripts/run_train.sh --TRAINER=fineart --help` 查看任务变量，Swift 原生参数继续透传。
+`TRAIN_PRECISION=fp8` 选择 Megatron-SWIFT 的 FP8 混合精度，默认 `FP8_FORMAT=hybrid`、
+`FP8_RECIPE=delayed`。入口会选择共享盘的 `wm_runtime/envs/swift-fp8-py312`。可用 `WM_VENV`
+指定其他兼容环境。设置 `WM_SWIFT_PROFILE=fp8` 并传 `--startup-check` 可先运行单卡 FP8
+前向和反向检查。默认注意力后端为 FlashAttention，离线包包含匹配 PyTorch 2.8 和 CUDA 12
+的官方 wheel。环境重建命令见 [离线安装](README.md#首次安装--显式重建)。
+普通 Swift SFT 可用 `NUM_LOSS_WEIGHT=0.3` 加载 [FineART 数字损失插件](../../loss/fineart_num_loss.py)，
+对未打包序列中的动作数字和符号增加监督。
+
+Qwen4-35B-A3B 的 `qwen4_moe` 配置使用同级 `ms-swift-qwen4`。BF16 任务同时加载
+`wm_runtime/overlays/swift-qwen4`，其中包含 Transformers `5.26.0` 和 Qwen4 tokenizer
+所需的 XGrammar。FP8 的同一套依赖已纳入独立环境的 lock 文件。
+可用 `SWIFT_DIR` 和 `WM_SWIFT_OVERLAY` 指定其他兼容版本。
+
+平台参数 `run_shell_script` 只用于识别平台传进来的入口。`run_train.sh` 据此重新设置通信参数和 Python 动态库路径，
+并用 `--TRAINER` 选择任务。需要直接指定 Shell 任务时，可以设置 `WM_RUN_SHELL_SCRIPT`，支持绝对路径或相对 `work_dir` 的路径。
+检查平台到训练环境的链路时，可将平台入口后的参数改为 `--startup-check`。
+
+## 本机启动
+
+```bash
+bash scripts/run_train.sh --TRAINER=fineart --MODEL_DIR=/path/to/model --SAVE_DIR=/path/to/output
+```
+
+`NPROC_PER_NODE` 优先使用显式设置，其次是 CCE 的 `MA_NUM_GPUS`，本地默认 1。脚本保留 `CUDA_VISIBLE_DEVICES`。
+本机默认以当前目录解析相对路径，也可以用 `work_dir` 指定工作目录。启动器保留任务退出码。
 
 ## 通信与多机
 
@@ -67,27 +92,27 @@ bash /opt/huawei/explorer-env/algorithm/ag_algo/startup.sh --max_steps 20
   可用 `WM_SOCKET_IFNAME` 指定一个实际存在的网卡。
 - 显式设置的 `NCCL_SOCKET_IFNAME`、`GLOO_SOCKET_IFNAME` 始终优先。
   自动填入 NCCL 时使用 `=bond0` / `=eth0` 精确匹配，GLOO 使用普通网卡名。
-  这一规则针对直接进入 WM 入口的设置；旧入口会先覆盖自己的固定参数，转接脚本随后清理它们。
-  经旧入口启动 WM 时，用 `WM_SOCKET_IFNAME` / `WM_NETWORK_PROFILE` 选网络，其他细分通信配置可放在 WM 任务脚本中。
+  平台入口会注入通信参数。经平台启动 WM 时，用 `WM_SOCKET_IFNAME` / `WM_NETWORK_PROFILE`
+  选网络，其他细分通信配置可放在任务脚本中。
 - cloud 配置沿用原平台的 RDMA 默认值：`NCCL_IB_GID_INDEX=3`、`NCCL_IB_TC=128`、
   `NCCL_IB_HCA=^=mlx5_bond_0`、`NCCL_IB_DISABLE=0`、`NCCL_IBEXT_DISABLE=1`。
   每项都可以被任务环境变量覆盖。设置 `WM_NETWORK_PROFILE=default` 可关闭这组默认值的注入。
 - 默认 `NCCL_DEBUG=WARN`；P2P / GDR 由 NCCL 根据拓扑选择，不再硬写 `NVL` 或 `AUTO`，
   用户显式传入的设置仍会保留。参见 [NCCL 2.27 环境变量说明](https://docs.nvidia.com/deeplearning/nccl/archives/nccl_2277/user-guide/docs/env.html)。
 
-多机时，每个节点启动一次入口，并显式设置：
+每个节点启动一次入口。Swift 使用 `torchrun` 建立进程组，默认从 CCE 环境读取拓扑。
+显式设置下面的变量会优先于平台值。
 
 | 变量 | 设置 |
 | --- | --- |
-| `NNODES` | 总节点数，例如 2 |
-| `NODE_RANK` | 从 0 开始，每个节点不同 |
-| `MASTER_ADDR` | 所有节点可达的 rank 0 地址 |
-| `MASTER_PORT` | 所有节点一致，默认 29500；同节点并发任务应使用不同端口 |
-| `NPROC_PER_NODE` | 每个节点启动的训练进程数 |
-| `OUTPUT_DIR` | FineART 任务各节点使用同一个共享盘绝对路径 |
+| `NNODES` | `MA_NUM_HOSTS`，本地默认 1 |
+| `NODE_RANK` | `VC_TASK_INDEX`，从 0 开始 |
+| `MASTER_ADDR` | 使用 `VC_WORKER_HOSTS` 的第一项，单机默认 `127.0.0.1` |
+| `MASTER_PORT` | `VC_MASTER_PORT`，默认 29500 |
+| `NPROC_PER_NODE` | `MA_NUM_GPUS`，本地默认 1 |
+| `SAVE_DIR` | FineART 任务各节点使用同一个共享盘绝对路径 |
 
-入口在多机缺少 rank/master 地址、rank 越界或端口无效时提前报错。
-它不根据平台专有变量猜测节点数和 rank；请在云任务配置中明确映射。
+多机时需要有效的 rank 和主节点地址。通过 `VC_WORKER_HOSTS` 提供主节点时，主机列表长度须与节点数一致。
 
 ## 环境隔离与维护
 
@@ -96,15 +121,13 @@ bash /opt/huawei/explorer-env/algorithm/ag_algo/startup.sh --max_steps 20
 宿主驱动、CUDA compatibility 目录以及其他非 Python 自定义库目录保留。
 
 可通过 `WM_AG_DATA`、`WM_ROOT`、`WM_RUNTIME`、`WM_VENV`、`SWIFT_DIR` 覆盖路径。
-虚拟环境及 Python 仍需保持构建时的绝对路径；更改挂载位置后按环境说明重建。
+挂载路径变化导致 venv 的 Python 链接失效时，`run_train.sh` 使用持久化的解释器和依赖，在节点临时重建链接。
 
-后续修改入口时，先修改 `wm/scripts/startup.sh` 并运行：
+修改入口后可运行：
 
 ```bash
 python -m pytest -q tests/test_cloud_startup.py
-bash scripts/startup.sh --startup-check
+bash scripts/run_train.sh --startup-check
 ```
 
-验证后仅将源文件复制到 `algorithm/ag_algo/startup_wm.sh`；不要覆盖共享的 `startup.sh`。
-当前开发容器只有 `eth0`，
-本机检查无法代替云训练节点上的 `bond0` / RDMA 跨机验证。
+云训练节点的 `bond0` / RDMA 跨机通信在对应节点上验证。

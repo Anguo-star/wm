@@ -7,7 +7,6 @@ import json
 from pathlib import Path
 import random
 
-import av
 import numpy as np
 import pyarrow.parquet as pq
 
@@ -73,6 +72,8 @@ def file_record(root, path, revision):
 
 
 def prepare_episode(root, info, ep, revision, out, count):
+    import av
+
     fps = info['fps']
     cameras = [k for k, v in info['features'].items() if v['dtype'] == 'video']
     data = root / info['data_path'].format(chunk_index=ep['data/chunk_index'],

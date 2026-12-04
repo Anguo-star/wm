@@ -120,18 +120,27 @@ def validate_context(response, user, profile=DEFAULT_PROFILE):
         raise ValueError(
             "Protocol/robot/encoding profile mismatch; no implicit migration"
         )
-    control = user["control"]
-    fps, ticks = control["source_fps"], control["step_ticks"]
-    if (
-        not isinstance(fps, (int, float))
-        or isinstance(fps, bool)
-        or not math.isfinite(fps)
-        or fps <= 0
-        or not isinstance(ticks, list)
-        or len(ticks) != len(response["steps"])
-        or any(type(t) is not int or t <= 0 for t in ticks)
-    ):
-        raise ValueError("Invalid source clock or action step schedule")
+    control = user.get("control")
+    if control is None:
+        pass  # Event plans end at observation boundaries.
+    elif set(control) == {"max_steps"}:
+        max_steps = control["max_steps"]
+        if type(max_steps) is not int or not 1 <= len(response["steps"]) <= max_steps:
+            raise ValueError("Response exceeds the requested step cap")
+    elif set(control) == {"source_fps", "step_ticks"}:
+        fps, ticks = control["source_fps"], control["step_ticks"]
+        if (
+            not isinstance(fps, (int, float))
+            or isinstance(fps, bool)
+            or not math.isfinite(fps)
+            or fps <= 0
+            or not isinstance(ticks, list)
+            or len(ticks) != len(response["steps"])
+            or any(type(t) is not int or t <= 0 for t in ticks)
+        ):
+            raise ValueError("Invalid source clock or action step schedule")
+    else:
+        raise ValueError("Expected a step cap or a fixed source schedule")
     for arm, capability in profile["effectors"].items():
         if "grip" in capability["commands"]:
             current = user["state"][arm][capability["gripper"]["state_field"]]

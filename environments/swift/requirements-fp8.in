@@ -1,0 +1,29 @@
+-r ../../../ms-swift-qwen4/requirements/framework.txt
+-r requirements-qwen4.lock
+torch==2.8.0+cu126
+torchvision==0.23.0+cu126
+peft==0.18.1
+trl==0.29.1
+qwen-vl-utils>=0.0.14,<0.1
+decord==0.6.0
+av>=15,<17
+pyarrow>=20,<24
+opencv-python-headless>=4.10,<4.12
+timm>=1.0.23,<2
+tiktoken==0.14.0
+# Keep the module paths used by the Qwen3.8 Megatron bridge.
+flash-linear-attention==0.5.2
+# Official CUDA 12 wheel for PyTorch 2.8 C++11 ABI and CPython 3.12.
+flash-attn==2.8.3+cu12torch2.8cxx11abitrue
+setuptools==80.10.2
+wheel
+ninja
+packaging
+pybind11
+tensorboard
+# Official Qwen4 MoE support commit a5597f095ec0e4bb6ebb6ac2cbf61241fdfaee96.
+mcore-bridge==1.8.0.dev0+a5597f0
+megatron-core==0.20.0
+transformer-engine==2.16.0
+transformer-engine-cu12==2.16.0
+transformer-engine-torch==2.16.0

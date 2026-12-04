@@ -29,7 +29,7 @@ FAST 样例审核后再少量试制慢数据，不同时批量合成两套标签
 
 - 最终安装脚本重跑成功，180 个已安装包全部通过 `uv pip check`。
 - 8 张 H800 均通过 BF16 反向传播与 NCCL all-reduce。
-- 最终 `train_fineart.sh` 使用现有 Qwen3.5-0.8B、合成图文样例，在两卡上完成 2 步
+- 环境验证使用现有 Qwen3.5-0.8B、合成图文样例，在两卡上完成 2 步
   LoRA + ZeRO-2 + 梯度检查点训练；恒定学习率 `1e-4`，训练进程退出码 0。
 - FineART episode 0/1/2 的 Parquet 行数一致，四路相机起始帧均可解码。
 - 原始日志位于 `wm_runtime/logs/`：`setup-verified.log`、`environment-gpu-check.log`、
@@ -56,7 +56,7 @@ Python 字节码、Triton / torch 扩展缓存也默认使用容器本地目录�
 
 ## 首次安装 / 显式重建
 
-在 `code/wm` 中执行：
+在 `code/wmLLM` 中执行：
 
 ```bash
 bash scripts/setup_swift_env.sh
@@ -64,7 +64,18 @@ bash scripts/setup_swift_env.sh
 bash scripts/setup_swift_env.sh --relock
 ```
 
-脚本需要已有 uv；本次会将其保存到持久化 `bin/uv`，新容器无需再次在线安装 uv。
+训练直接使用 `wm_runtime` 下已安装的环境。需要从空目录离线重建时，运行对应的安装命令：
+
+```bash
+bash scripts/setup_swift_env.sh --offline         # 基础 BF16 环境
+bash scripts/setup_swift_env.sh --offline --qwen4 # Qwen4 的 BF16 专用依赖
+bash scripts/setup_swift_env.sh --offline --fp8   # 独立 Megatron-SWIFT 环境
+```
+
+脚本使用共享盘的 `wm_runtime/bin/uv`、`wm_runtime/python` 和 `wm_runtime/offline`。
+它会把依赖缓存解到节点本地临时目录，再用 uv 的断网模式安装。FP8 的 `wheels` 目录
+包含预编译的 Transformer Engine、mcore-bridge 和 FlashAttention。可用 `WM_OFFLINE_DIR` 指向共享的
+`wm_runtime/offline`，并用 `WM_RUNTIME` 把重建结果写入另一目录。
 重复运行 setup 会按 lock 同步环境并重新登记 editable 源码，因此只在构建/修复环境时运行。
 不要在多个训练任务使用同一环境期间运行 setup 或更新依赖。
 
@@ -72,8 +83,9 @@ bash scripts/setup_swift_env.sh --relock
 
 云任务统一入口的环境变量和多机配置见 [CLOUD_STARTUP.md](CLOUD_STARTUP.md)。
 
-需要同样的绝对挂载路径、Linux x86_64、兼容的 glibc 和 NVIDIA 驱动，以及可见的 GPU。
-venv 不包含宿主驱动；更改挂载绝对路径后应按新路径重新建环境，不能仅复制激活文件。
+需要 Linux x86_64、兼容的 glibc 和 NVIDIA 驱动，以及可见的 GPU。
+云挂载路径变化导致 venv 的 Python 链接失效时，`run_train.sh` 会使用共享盘上的
+Python 和已安装包，在节点临时目录恢复可运行的环境。此步骤无需联网。
 
 ```bash
 cd /opt/huawei/explorer-env/dataset/ag_data/code/wmLLM
@@ -84,7 +96,7 @@ swift sft --help
 ```
 
 激活本身是本地操作，不需要联网；可以直接使用 `python` / `swift`。
-`run_swift.sh` 和 `train_fineart.sh` 会自行选择此环境。
+`run_train.sh` 会自行选择此环境。
 想经 uv 执行任意脚本时，用 `uv run --no-project --python "$WM_VENV/bin/python" python script.py`，
 不要在这个 pip-style 环境上误用 `uv sync` 创建另一套项目环境。
 
@@ -96,25 +108,22 @@ swift sft --help
 
 ## 训练入口
 
-先准备模型文件与转换好的 Swift 多模态 JSONL。下面是路径示例，脚本不会替你下载模型或转换原始数据：
+训练入口把模型路径、FineART Dataset 和训练参数交给 Swift。默认从 `WM_DATA_ROOT` 下的已校验 FAST 索引加载，
+通过 `FineARTFastDataset` 在读取时渲染训练消息。已有 Swift 格式的训练和验证 JSONL 时，也可显式传入对应路径。
 
 ```bash
 cd /opt/huawei/explorer-env/dataset/ag_data/code/wmLLM
-export MODEL_DIR=/opt/huawei/explorer-env/dataset/ag_data/models/Qwen3.5-9B
-export TRAIN_JSONL=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_r0/train.jsonl
-export VAL_JSONL=/opt/huawei/explorer-env/dataset/ag_data/wm_runtime/data/processed/fineart_r0/val.jsonl
+export MODEL_DIR=/opt/huawei/explorer-env/dataset/ag_data/models/Qwen3-VL-2B-Instruct
 
-bash scripts/train_fineart.sh --dry-run
+bash scripts/run_train.sh --dry-run
 # 单卡小样本验证
-CUDA_VISIBLE_DEVICES=0 bash scripts/train_fineart.sh --max_steps 20
-# 8 卡 LoRA；显式选择可选 ZeRO-2
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 NPROC_PER_NODE=8 DEEPSPEED=zero2 \
-  bash scripts/train_fineart.sh
+CUDA_VISIBLE_DEVICES=0 FINEART_TRAIN_SAMPLES=8 FINEART_VAL_SAMPLES=2 \
+  bash scripts/run_train.sh --max_steps 1 --gradient_accumulation_steps 1 --eval_steps 1 --save_steps 1
 ```
 
 默认 BF16 LoRA、冻结视觉主干和 projector、SDPA、非思考模式、长度 4096、每卡 batch=1、梯度累积 8。
 有效 batch = 每卡 batch × 梯度累积 × world size；不同卡数做公平对照时需重新对齐。
-R0/R1 的数据由 `TRAIN_JSONL` 决定；此脚本不自动实现 R2 的 FK/IK，也不实现 R3 的数值 token loss。
+训练参数可用 Swift 的命令行选项覆盖。完整云侧入口和参数示例见 [CLOUD_STARTUP.md](CLOUD_STARTUP.md)。
 当前入口是 FAST SFT 基线；CPT 目标与 loss mask、FAST/SLOW 混合样本的模板仍须另行设计验证。
 当前不安装 bitsandbytes / FlashAttention / flash-linear-attention / causal-conv1d / vLLM / Megatron。
 Qwen3.5 的线性注意力先使用 Transformers 的 PyTorch fallback；正式扩规模前需测吞吐与显存，

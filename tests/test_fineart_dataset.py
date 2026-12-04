@@ -1,5 +1,7 @@
 import json
+from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -91,3 +93,72 @@ def test_older_prompt_keeps_its_original_distance_units():
     prompt = render_fast_system(archived_prompt("v2"), require_progress=True)
     assert " cm" in prompt
     assert '"progress":"<current subtask>"' in prompt
+
+
+@pytest.mark.parametrize("indexed", [False, True])
+def test_reads_centimeters_with_consistent_prompt_state_and_labels(tmp_path, indexed):
+    path = Path(__file__).resolve().parents[1] / "configs/fineart_fast_v3/example.jsonl"
+    source = json.loads(path.read_text(encoding="utf-8"))
+    if indexed:
+        pytest.importorskip("datasets")
+        shard = tmp_path / "candidates.jsonl"
+        shard.write_text(json.dumps({**source, "messages": source["messages"][1:]}) + "\n")
+        shard.with_name("system_prompt.txt").write_text(source["messages"][0]["content"])
+        index = tmp_path / "index.json"
+        entry = {"jsonl": shard.name, "status": "data_path_verified", "rows": 1}
+        index.write_text(json.dumps({"files": {"file.parquet": entry}}))
+        dataset = FineARTFastDataset.from_indexes(index, position_unit="cm")
+    else:
+        dataset = FineARTFastDataset([source], position_unit="cm")
+
+    row = dataset[0]
+    system, user, assistant = [message["content"] for message in row["messages"]]
+    assert "Arm bases in cm" in system and "[0.0, 91.5, 0.0]" in system
+    assert "translation in cm" in system and "move (increments of 0.01 cm, 2 digits" in system
+    assert "grip (increments of 0.01 mm" in system
+    original_state = json.loads(source["messages"][1]["content"].split("\n", 4)[-1])["state"]
+    for arm, state in original_state.items():
+        position = [float(Decimal(str(value)) / 10) for value in state["position_mm"]]
+        assert f"{arm.title()} end-effector position {position} cm" in user
+        assert f"gripper carriage {state['carriage_mm']} mm" in user
+
+    original = json.loads(source["messages"][-1]["content"])
+    converted = json.loads(assistant)
+    assert original["progress"] == converted["progress"]
+    for before, after in zip(original["steps"], converted["steps"], strict=True):
+        for arm, commands in before.items():
+            for command, result in zip(commands, after[arm], strict=True):
+                if command.startswith("move "):
+                    axis, amount = command.rsplit(" ", 1)
+                    assert result == f"{axis} {Decimal(amount) / 10:+.2f}"
+                else:
+                    assert result == command
+    assert row["images"] == source["images"]
+    assert dataset.inference_input(0)["messages"] == row["messages"][:-1]
+    assert FineARTFastDataset([source])[0]["messages"][-1] == source["messages"][-1]
+
+
+def test_swift_sample_limit_applies_across_all_shards(tmp_path, monkeypatch, records):
+    datasets = pytest.importorskip("datasets")
+    pytest.importorskip("swift")
+    from dataset import swift_fineart
+
+    shards = []
+    for number in range(3):
+        directory = tmp_path / str(number)
+        directory.mkdir()
+        path = directory / "candidates.jsonl"
+        path.write_text("".join(json.dumps(row) + "\n" for row in records))
+        path.with_name("system_prompt.txt").write_text(records[0]["messages"][0]["content"])
+        shards.append((str(path), 0, 0))
+    monkeypatch.setattr(swift_fineart, "read_shards", lambda *args: shards)
+    monkeypatch.setattr(datasets.config, "HF_DATASETS_CACHE", tmp_path / "cache")
+    for key, value in {
+        "WM_DATA_ROOT": str(tmp_path), "FINEART_GROUPS_DIR": str(tmp_path),
+        "FINEART_TRAIN_SAMPLES": "2", "FINEART_POSITION_UNIT": "cm",
+        "FINEART_REQUIRE_PROGRESS": "false",
+    }.items():
+        monkeypatch.setenv(key, value)
+
+    meta = SimpleNamespace(dataset_name="wm-fineart-train")
+    assert len(swift_fineart.FineARTLoader(num_proc=1).load(None, meta)) == 2

@@ -8,7 +8,7 @@
 
 这条研究线统一在上述 HTML 更新，只保留方案主图、快慢思考路线、来源数据清单、数据构造和 prompt 输入输出示例。主图已内嵌，HTML 可单文件离线阅读；环境和验证记录单独保存，具体执行按需逐项安排。
 
-当前以 nanoAstra 方法复现为主要基线，保留快思考执行、慢思考预测与真实反馈的原始方向。已选 100 条候选并完成 1 条 joint-v0 离线试制；先验证 FineART 几何与动作转换，尚未定版或批量生产，下载仍由用户处理。
+当前以 nanoAstra 方法为基线，保留快思考执行、慢思考预测与真实反馈的方向。FineART FAST 动作数据已完成按事件采样和七组批处理。训练入口从校验通过的分组索引加载样本，并以单独一组用于验证。
 
 - [快慢思考与 nanoAstra 借鉴](reports/nanoastra_fineart_semantic_world_model_roadmap.html#design)
 - [FineART 数据构造与几何适配](reports/nanoastra_fineart_semantic_world_model_roadmap.html#data-plan)
@@ -16,10 +16,8 @@
 - [Prompt 输入输出与真实尝试历史](reports/nanoastra_fineart_semantic_world_model_roadmap.html#examples)
 - [机器可读接口草案与真实样例](configs/fineart_fast_v0/)：profile、输出 schema、控制/审阅 prompt 和构造配方；尚未批量标注或实机执行。
 - [已完成一条 FAST 约束试制](configs/fineart_fast_v0/example.json)：真实四视角、示教历史与 6×14 动作，Swift 模板编码及数值还原通过。
-- [几何验证记录](reports/experiments/fineart_geometry_check.json)与[只读验证脚本](tools/data/check_fineart_geometry.py)：官方 FK、独立 URDF 链与真实帧投影核对。
-- [FineART 动作转换处理脚本](tools/data/convert_fineart_actions.py)与[调用说明](tools/data/README.md#fineart-末端动作转换)：复用已选样本，生成动作候选及数值溯源。
-- [完整数据管线与自动化规则](tools/data/README.md#fineart-数据处理管线) · [固定机器人配置](configs/robots/fineart_trossen_v1.json) · [一键处理入口](tools/data/run_fineart_fast_pipeline.sh)
-- [FAST 批量 JSONL 导出](tools/data/export_fineart_fast_jsonl.py)与[跨任务验证结果](reports/experiments/fineart_fast_jsonl_validation.json)：末端与夹爪统一编码，95 条完整目标样本通过数值回读与 Swift 编码；[真实单行示例](configs/fineart_fast_v3/example.jsonl)。
+- [FineART 批处理入口](scripts/build_fineart_fast_batch.sh) · [运行方式与代码结构](tools/data/README.md#fineart-数据处理管线) · [固定机器人配置](configs/robots/fineart_trossen_v1.json)
+- 已核对官方 FK、独立 URDF 链和真实帧投影。95 条完整目标样本通过数值回读与 Swift 编码。[几何验证记录](reports/experiments/fineart_geometry_check.json) · [跨任务验证结果](reports/experiments/fineart_fast_jsonl_validation.json) · [真实单行示例](configs/fineart_fast_v3/example.jsonl)
 - [环境与云侧启动](environments/swift/CLOUD_STARTUP.md)
 
 原 Markdown 方案与数据清单仅保留历史链接入口，不再维护第二份方案正文。通用 WorldModel / JEPA / Predictor 调研仍由独立的 `index.html` 维护。
@@ -33,16 +31,16 @@
 ```python
 from dataset import FineARTFastDataset
 
-dataset = FineARTFastDataset.from_indexes("/批次目录/fast/index.json")
+dataset = FineARTFastDataset.from_indexes("/批次目录/fast/index.json", position_unit="cm")
 training_row = dataset[0]
 inference_row = dataset.inference_input(0)
 ```
 
 复现 nanoAstra 的 FAST ACT 时，可给 `from_indexes()` 或 `from_jsonl()` 传入 `require_progress=True`，只加载有非空 `progress` 文本的样本。默认值为 `False`，保留全部样本。
 
-FineART v3 的 system prompt 按机器人、坐标系、相机、夹爪、动作和返回格式组织。位置、平移和夹爪增量用 mm，旋转用度。启用 `require_progress=True` 时，system prompt 明确要求输出当前子任务文本。
+FineART v3 的原始位置、平移和夹爪增量用 mm，旋转用度。`position_unit="cm"` 在读取时转换末端和基座坐标、`move` 标签及提示词，夹爪仍用 mm，旋转仍用度。省略 `position_unit` 时使用源单位。启用 `require_progress=True` 时，system prompt 明确要求输出当前子任务文本。
 
-Dataset 从索引加载已校验的 JSONL，取样时生成 nanoAstra 风格的 `messages + images`。训练样本包含 system、user 和原始 assistant 动作标签，推理输入由同一套渲染生成。已有单个 JSONL 时用 `from_jsonl()`。初次加载会构建 Arrow 缓存，可用 `cache_dir` 指定位置。挂载前缀变化时，用 `map_path` 映射索引里的 JSONL 路径和样本里的图片路径。
+Dataset 从索引加载已校验的 JSONL，取样时生成 nanoAstra 风格的 `messages + images`。训练样本包含 system、user 和 assistant 动作标签，推理输入由同一套渲染生成。已有单个 JSONL 时用 `from_jsonl()`。初次加载会构建 Arrow 缓存，可用 `cache_dir` 指定位置。挂载前缀变化时，用 `map_path` 映射索引里的 JSONL 路径和样本里的图片路径。
 
 [`render_fast_user`](dataset/fineart_fast.py) 支持传入回合编号和真实反馈。后续可通过 `user_renderer` 接入历史构建。
 
@@ -50,8 +48,8 @@ Dataset 从索引加载已校验的 JSONL，取样时生成 nanoAstra 风格的 
 
 - [持久化 uv 环境、源码 Swift 启动与 FineART 数据处理计划](environments/swift/README.md)：支持当前 FAST SFT 路线，环境放在 `dataset/ag_data/wm_runtime/`。
 - 首次构建：`bash scripts/setup_swift_env.sh`；新容器挂载后：`source scripts/wm_env.sh`。
-- 环境检查：`python scripts/check_swift_env.py --gpu`；训练入口：`bash scripts/train_fineart.sh`（需设置模型与转换后的 train/val JSONL 路径）。
-- [WM 云侧入口与旧任务共存](environments/swift/CLOUD_STARTUP.md)：旧 `algorithm/ag_algo/startup.sh` 保持原样；WM 使用独立 `startup_wm.sh`，或仅在 WM 任务中将 `run_shell_script` 设置为 `scripts/startup_from_legacy.sh`。
+- 本地环境检查用 `bash scripts/run_train.sh --startup-check`，训练用 `bash scripts/run_train.sh --MODEL_DIR=... --SAVE_DIR=...`。
+- 云任务把 `run_shell_script` 设置为 `scripts/run_train.sh`。默认 trainer 为 `fineart`，可通过 `--TRAINER` 选择。[启动说明](environments/swift/CLOUD_STARTUP.md)
 - 下面的数据容量描述是历史核验记录；本地下载完成量以实际文件与 episode 审计为准。
 
 ## 独立的 WorldModel / Predictor 技术调研

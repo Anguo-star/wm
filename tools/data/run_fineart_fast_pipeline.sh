@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Process an existing prepared manifest. No dataset/model download or SLOW labels.
+# Export and verify one prepared FAST manifest for event batches and fixed windows.
 set -euo pipefail
 
 if (( $# < 4 )); then
@@ -31,12 +31,21 @@ done
 "$geometry_python" "$script_dir/export_fineart_fast_jsonl.py" \
   --manifest "$manifest" --assets "$assets" --out "$output_dir" \
   --robot-profile "$robot_profile" "$@"
+if [[ ${WM_FAST_ALLOW_EMPTY:-0} == 1 && ! -s "$output_dir/candidates.jsonl" ]]; then
+  printf '{"status":"no_valid_samples","exported":0}\n' > "$output_dir/.complete.partial"
+  mv -- "$output_dir/.complete.partial" "$output_dir/pipeline_complete.json"
+  exit 0
+fi
 "$geometry_python" "$script_dir/check_fineart_action_roundtrip.py" \
   --exports "$output_dir" --manifest "$manifest" --assets "$assets" \
   --robot-profile "$robot_profile" --out "$output_dir/roundtrip_check.json"
+system_args=()
+if [[ -f "$output_dir/system_prompt.txt" ]]; then
+  system_args=(--system-file "$output_dir/system_prompt.txt")
+fi
 "$swift_python" "$script_dir/check_fineart_fast_jsonl.py" \
   --jsonl "$output_dir/candidates.jsonl" --model "$local_model" \
-  --robot-profile "$robot_profile" --out "$output_dir/template_check.json"
+  --robot-profile "$robot_profile" --out "$output_dir/template_check.json" "${system_args[@]}"
 
 "$geometry_python" - "$output_dir" <<'PY'
 import hashlib
@@ -46,17 +55,29 @@ from pathlib import Path
 
 out = Path(sys.argv[1])
 summary = json.loads((out / "summary.json").read_text())
-checks = {name: json.loads((out / name).read_text()) for name in
-          ("roundtrip_check.json", "template_check.json")}
-assert all(check["status"] == "passed" for check in checks.values())
+checks = ("roundtrip_check.json", "template_check.json")
+for name in checks:
+    if json.loads((out / name).read_text())["status"] != "passed":
+        raise SystemExit(f"Validation failed: {out / name}")
+outputs = ["candidates.jsonl", *checks]
+if (out / "system_prompt.txt").is_file():
+    outputs.append("system_prompt.txt")
+
+
+def digest(path):
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
 report = {
     "status": "data_path_verified",
     "action_profile": summary["action_profile"],
     "robot_profile_sha256": summary["robot_profile_sha256"],
     "exported": summary["counts"]["exported"],
-    "files_sha256": {name: hashlib.sha256((out / name).read_bytes()).hexdigest()
-                     for name in ("candidates.jsonl", "roundtrip_check.json", "template_check.json")},
+    "files_sha256": {name: digest(out / name) for name in outputs},
 }
-(out / "pipeline_complete.json").write_text(json.dumps(report, indent=2) + "\n")
+marker = out / ".complete.partial"
+marker.write_text(json.dumps(report, indent=2) + "\n")
+marker.replace(out / "pipeline_complete.json")
 PY
 printf 'Validated FAST JSONL: %s/candidates.jsonl\n' "$output_dir"

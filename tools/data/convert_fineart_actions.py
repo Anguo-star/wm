@@ -35,12 +35,23 @@ CAMERAS = ("cam_high", "cam_low", "cam_left_wrist", "cam_right_wrist")
 STATUS = "offline_candidate_not_training_or_controller_ready"
 
 
-def system_prompt(profile=DEFAULT_PROFILE):
+def system_prompt(profile=DEFAULT_PROFILE, *, variable_steps=False):
     """Keep the model's robot instructions and codec settings from one profile."""
 
     def compact(value):
         return json.dumps(value, separators=(",", ":"))
 
+    if variable_steps:
+        schedule = (
+            "Return the ordered motion steps supported by the current observation. "
+            "End the batch when a new observation is needed before choosing "
+            "the next motion."
+        )
+    else:
+        schedule = (
+            "Return one step per control.step_ticks entry; "
+            "one tick is 1/control.source_fps s."
+        )
     return (
         f"Protocol: {PROTOCOL_ID}\nRobot profile: {profile['profile_id']}\n"
         "You control the FineART Trossen dual-arm robot: 6 revolute joints and "
@@ -67,7 +78,9 @@ Command order: roll/pitch/yaw/x/y/z/grip. Signed decimals follow Action encoding
 Values must be multiples of the declared quantum. Rounding is ties-to-even.
 Omit zero deltas; ["wait"] is only for an entirely unchanged arm. No clipping.
 Both arms and grippers move simultaneously within each ordered step.
-Return one step per control.step_ticks entry; one tick is 1/control.source_fps s.
+"""
+        + schedule
+        + """
 Relative commands start from the previous decoded target (first: current state).
 State is position_mm, quaternion_xyzw and carriage_mm from recorded data/FK.
 Encoding precision is not verified hardware accuracy. Use current observations,
@@ -102,7 +115,8 @@ def validate_fineart_profile(profile, mapping, fk):
 
 
 def sha(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def validate_knots(knots, available: int) -> None:
@@ -149,7 +163,9 @@ def validate_sample(sample: dict, knots: list[int]) -> np.ndarray:
     if [x["camera"].split(".")[-1] for x in images] != list(CAMERAS):
         raise ValueError("Unexpected camera order")
     if any(
-        not np.isfinite(x["decoded_pts"]) or abs(x["decoded_pts"] - timestamp) > 1e-4
+        not np.isfinite(x["decoded_pts"])
+        or not np.isfinite(x.get("video_origin_seconds", 0))
+        or abs(x["decoded_pts"] - x.get("video_origin_seconds", 0) - timestamp) > 1e-4
         for x in images
     ):
         raise ValueError("Image timestamps do not match current observation")
@@ -376,42 +392,72 @@ def load_fk(assets: Path, lock_path: Path):
     return fk, mapping
 
 
-def verify_source(sample: dict, horizon: int, mapping: dict) -> dict:
-    """Verify the prepared window against its local Parquet and image bytes."""
-    import pyarrow.parquet as pq
+class FineARTSourceReader:
+    """Cache the current Parquet file and slice only the active episode window."""
 
-    path = Path(sample["source"]["data_path"])
-    dataset = path.parents[2]
-    info = json.loads((dataset / "meta/info.json").read_text())
-    for feature in ("observation.state", "action"):
-        if info["features"][feature]["names"] != mapping["order"]:
-            raise ValueError("Dataset channel order disagrees with the robot mapping")
-    if info["fps"] != sample["action_target"]["fps"]:
-        raise ValueError("Sampling rate differs from dataset metadata")
-    marker = (
-        dataset
-        / ".cache/huggingface/download"
-        / (str(path.relative_to(dataset)) + ".metadata")
+    def __init__(self, mapping):
+        self.mapping = mapping
+        self.path = None
+
+    def window(self, sample, horizon):
+        import pyarrow.parquet as pq
+
+        path = Path(sample["source"]["data_path"])
+        if path != self.path:
+            dataset = path.parents[2]
+            info = json.loads((dataset / "meta/info.json").read_text())
+            for name in ("observation.state", "action"):
+                if info["features"][name]["names"] != self.mapping["order"]:
+                    raise ValueError(
+                        "Dataset channel order disagrees with the robot mapping"
+                    )
+            marker = (
+                dataset
+                / ".cache/huggingface/download"
+                / (str(path.relative_to(dataset)) + ".metadata")
+            )
+            revision = marker.read_text().splitlines()[0]
+            table = pq.read_table(
+                path,
+                columns=[
+                    "episode_index",
+                    "frame_index",
+                    "timestamp",
+                    "observation.state",
+                    "action",
+                    "language_persistent",
+                ],
+            )
+            ids = table["episode_index"].to_numpy()
+            if np.any(ids[1:] < ids[:-1]):
+                table = table.sort_by("episode_index")
+                ids = table["episode_index"].to_numpy()
+            self.table, self.ids = table, ids
+            self.fps, self.revision = info["fps"], revision
+            self.path, self.episode = path, None
+        if self.fps != sample["action_target"]["fps"]:
+            raise ValueError("Sampling rate differs from dataset metadata")
+        if self.revision != sample["source"]["revision"]:
+            raise ValueError("Dataset revision mismatch")
+        episode = sample["episode_index"]
+        if self.episode != episode:
+            start = int(np.searchsorted(self.ids, episode))
+            end = int(np.searchsorted(self.ids, episode, side="right"))
+            self.recorded_episode = self.table.slice(start, end - start).sort_by(
+                "frame_index"
+            )
+            self.frames = self.recorded_episode["frame_index"].to_numpy()
+            self.episode = episode
+        start = int(np.searchsorted(self.frames, sample["frame_index"]))
+        return self.recorded_episode.slice(start, horizon).to_pylist()
+
+
+def verify_source(sample: dict, horizon: int, mapping: dict, *, reader=None) -> dict:
+    """Verify the prepared window against its local Parquet and image bytes."""
+    rows = (reader if reader is not None else FineARTSourceReader(mapping)).window(
+        sample, horizon
     )
-    if marker.read_text().splitlines()[0] != sample["source"]["revision"]:
-        raise ValueError("Dataset revision mismatch")
     frame = sample["frame_index"]
-    rows = pq.read_table(
-        path,
-        columns=[
-            "frame_index",
-            "timestamp",
-            "observation.state",
-            "action",
-            "language_persistent",
-        ],
-        filters=[
-            ("episode_index", "=", sample["episode_index"]),
-            ("frame_index", ">=", frame),
-            ("frame_index", "<", frame + horizon),
-        ],
-    ).to_pylist()
-    rows.sort(key=lambda r: r["frame_index"])
     if [r["frame_index"] for r in rows] != list(range(frame, frame + horizon)):
         raise ValueError("Source window is incomplete")
     if (
@@ -441,11 +487,23 @@ def verify_source(sample: dict, horizon: int, mapping: dict) -> dict:
         if sha(Path(item["path"])) != item["sha256"]:
             raise ValueError("Current image hash mismatch")
     return {
-        "parquet_path": str(path),
+        "parquet_path": sample["source"]["data_path"],
         "parquet_hash_verified": False,
         "selected_rows_match": True,
         "causal_label_matches": True,
         "image_hashes_match": True,
+    }
+
+
+def sample_control(sample, knots):
+    if "decision" in sample:
+        # Read historical capped event batches as well as current uncapped batches.
+        if "max_steps" in sample["decision"]:
+            return {"max_steps": sample["decision"]["max_steps"]}
+        return None
+    return {
+        "source_fps": sample["action_target"]["fps"],
+        "step_ticks": np.diff([0, *knots]).tolist(),
     }
 
 
@@ -482,6 +540,7 @@ def convert_sample(
         "progress": label["content"] if label else None,
         "steps": encoded["steps"],
     }
+    control = sample_control(sample, knots)
     user = {
         "action_profile": profile_identity(profile),
         "task": sample["task"],
@@ -506,10 +565,7 @@ def convert_sample(
             }
             for arm, index in carriage_indices.items()
         },
-        "control": {
-            "source_fps": sample["action_target"]["fps"],
-            "step_ticks": np.diff([0, *knots]).tolist(),
-        },
+        **({"control": control} if control is not None else {}),
         "history": {
             "availability": "no_verified_attempt_log",
             "recent_attempts": [],
@@ -521,7 +577,7 @@ def convert_sample(
         "protocol_id": PROTOCOL_ID,
         "action_profile": profile_identity(profile),
         "robot_profile_sha256": profile_hash(profile),
-        "system": system_prompt(profile),
+        "system": system_prompt(profile, variable_steps="decision" in sample),
         "user": user,
         "assistant": response,
         "image_paths": [item["path"] for item in sample["current_images"]],
@@ -557,6 +613,8 @@ def convert_sample(
         "errors_by_arm": encoded["errors_by_arm"],
         "derivation": encoded["derivation"],
     }
+    if "decision" in sample:
+        audit["decision"] = sample["decision"]
     return example, audit
 
 

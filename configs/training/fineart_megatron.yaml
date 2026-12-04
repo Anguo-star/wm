@@ -1,0 +1,27 @@
+# Defaults for Megatron-SWIFT. FP8 is enabled by the task launcher when selected.
+tuner_type: lora
+lora_rank: 16
+lora_alpha: 32
+target_modules: [all-linear]
+freeze_vit: true
+freeze_aligner: true
+bf16: true
+attention_backend: flash
+enable_thinking: false
+add_non_thinking_prefix: true
+max_length: 4096
+lr: 0.0001
+optimizer: adam
+weight_decay: 0.1
+lr_decay_style: cosine
+lr_warmup_fraction: 0.03
+micro_batch_size: 1
+global_batch_size: 16
+logging_steps: 10
+eval_steps: 100
+save_steps: 100
+save_total_limit: 2
+save_safetensors: true
+dataloader_num_workers: 4
+dataset_num_proc: 4
+seed: 42
