@@ -216,6 +216,28 @@ def test_training_preset_and_explicit_overrides(tmp_path):
     assert fp8[fp8.index('--save_steps') + 1] == '20'
     assert fp8[fp8.index('--eval_steps') + 1] == '40'
     assert fp8[fp8.index('--num_train_epochs') + 1] == '1'
+    mix = argv('--TRAIN_PRECISION=fp8', '--TRAIN_DATASETS=wm-fineart-train#8 wm-honey-vqa#2',
+               '--REPORT_TO=swanlab', '--SWANLAB_PROJECT=wmLLM', SWANLAB_EXP_NAME='mix trial',
+               SWANLAB_API_KEY='test-key-never-in-argv', VAL_DATASETS='wm-fineart-val#2')
+    assert mix[mix.index('--dataset') + 1:mix.index('--val_dataset')] == ['wm-fineart-train#8', 'wm-honey-vqa#2']
+    assert mix[mix.index('--val_dataset') + 1] == 'wm-fineart-val#2'
+    assert str(STARTUP.parents[1] / 'dataset/swift_honeydata.py') in mix
+    assert mix[mix.index('--report_to') + 1] == 'swanlab'
+    assert mix[mix.index('--swanlab_project') + 1] == 'wmLLM'
+    assert mix[mix.index('--swanlab_exp_name') + 1] == 'mix trial'
+    assert 'test-key-never-in-argv' not in mix
+    rejected = subprocess.run(['bash', str(STARTUP), '--dry-run', '--SWANLAB_API_KEY=test-secret'],
+                              cwd=tmp_path, env=env, capture_output=True, text=True, timeout=30)
+    assert rejected.returncode == 2 and 'secret environment variable' in rejected.stderr
+    assert 'test-secret' not in rejected.stdout + rejected.stderr
+    from trainer.fineart import build_launch
+
+    child_env = dict(env, WM_ROOT=str(STARTUP.parents[1]), WM_DATA_ROOT=str(tmp_path),
+                     TRAIN_PRECISION='fp8', SWANLAB_PROJECT='wmLLM', SWANLAB_EXP_NAME='mix trial',
+                     SWANLAB_API_KEY='test-key')
+    build_launch(child_env, [])
+    assert not {'SWANLAB_PROJECT', 'SWANLAB_EXP_NAME'}.intersection(child_env)
+    assert child_env['SWANLAB_API_KEY'] == 'test-key'
     limited = argv('--TRAIN_PRECISION=fp8', '--MAX_STEPS=1')
     assert limited[limited.index('--train_iters') + 1] == '1'
     assert '--num_train_epochs' not in limited

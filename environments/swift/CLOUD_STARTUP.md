@@ -39,6 +39,38 @@ Swift 根据权重识别模型类型和模板。Dataset 默认读 `wm_share/data
 `FINEART_VAL_GROUP` 和 `FINEART_POSITION_UNIT`。数据读取时默认使用 cm 平移，验证也用同一转换。
 已有 Swift train/val JSONL 时，可直接通过 `TRAIN_JSONL`、`VAL_JSONL` 指定。
 
+### 混合训练数据
+
+`TRAIN_DATASETS` 和 `VAL_DATASETS` 分别传入空格分隔的数据源。默认使用 `wm-fineart-train` 和
+`wm-fineart-val`，也可以传已注册的 Swift 数据集或已整理成 Swift 格式的本地文件。数据源后缀
+`#数量` 用于设置该源的样本数。下面是 FineART 和 Honey-Data-V2 小批量联合训练的参数。
+
+```text
+--TRAIN_DATASETS='wm-fineart-train#20000 wm-honey-vqa#2000'
+--VAL_DATASETS='wm-fineart-val'
+```
+
+`wm-honey-vqa` 直接读取本地 Parquet 中的问答和内嵌图片。`HONEY_DATA_ROOT` 默认是
+`$WM_DATA_ROOT/HoneyDataV2/Honey-Data-V2`，可以指定分类或子集目录。已有其他 Swift JSONL 时，
+把文件路径追加到相应的数据源列表。用单独的验证文件或留出组填写 `VAL_DATASETS`。
+
+默认由 Swift 合并和打乱数据。需要按概率抽取各个源时，可用 Swift 的 `--interleave_prob` 和
+`--stopping_strategy`。`first_exhausted` 在任一来源用完时结束，`all_exhausted` 会重复已经用完的来源。
+对齐按监督 token 统计的数据配方时，先根据实际输出长度换算各数据源的样本数。
+
+### SwanLab 实验记录
+
+通过云平台的密钥变量注入 `SWANLAB_API_KEY`。训练参数只传后端名称、项目名和实验名。
+
+```text
+--REPORT_TO=swanlab --SWANLAB_PROJECT=wmLLM --SWANLAB_EXP_NAME=fineart-27b-fp8
+```
+
+入口使用 Swift 原生 SwanLab 回调。两个离线训练环境都包含 SDK，实时上传需要训练节点能访问 SwanLab。
+同时需要 TensorBoard 时，可传原生选项 `--report_to tensorboard swanlab`。
+
+### 训练参数与默认值
+
 默认配方见 [Swift SFT](../../configs/training/fineart_sft.yaml) 和
 [Megatron-SWIFT](../../configs/training/fineart_megatron.yaml)。任务可用环境变量或 `--NAME=value`
 覆盖配方，也可用 `TRAIN_CONFIG` 选择另一份 Swift YAML。Megatron 的默认配方训练一轮。

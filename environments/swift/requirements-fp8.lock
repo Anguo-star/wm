@@ -289,6 +289,7 @@ nvidia-cusparse-cu12==12.5.4.2
     #   torch
 nvidia-cusparselt-cu12==0.7.1
     # via torch
+nvidia-ml-py==13.615.71
 nvidia-nccl-cu12==2.27.3
     # via torch
 nvidia-nvjitlink-cu12==12.6.85
@@ -314,6 +315,7 @@ opencv-python-headless==4.11.0.86
     # via -r code/wmLLM/environments/swift/requirements-fp8.in
 opentelemetry-api==1.45.3
     # via fastapi
+orjson==3.13.0
 oss2==2.19.1
     # via -r code/wmLLM/environments/swift/../../../ms-swift-qwen4/requirements/framework.txt
 packaging==26.4
@@ -358,11 +360,12 @@ platformdirs==4.14.9
     # via pooch
 pooch==1.9.0
     # via librosa
+prettytable==3.19.0
 propcache==0.5.4
     # via
     #   aiohttp
     #   yarl
-protobuf==7.36.2
+protobuf==6.33.6
     # via
     #   onnx
     #   tensorboard
@@ -370,6 +373,7 @@ psutil==7.2.2
     # via
     #   accelerate
     #   peft
+pwinput==1.0.3
 pyarrow==23.0.1
     # via
     #   -r code/wmLLM/environments/swift/requirements-fp8.in
@@ -390,14 +394,18 @@ pydantic==2.14.4
     #   xgrammar
 pydantic-core==2.50.5
     # via pydantic
+pydantic-settings==2.16.4
+pyecharts==2.1.0
 pygments==2.21.0
     # via rich
 pyparsing==3.3.3
     # via matplotlib
+pyroaring==1.0.3
 python-dateutil==4.0.0
     # via
     #   matplotlib
     #   pandas
+python-dotenv==1.2.4
 pyyaml==6.0.4
     # via
     #   -r code/wmLLM/environments/swift/../../../ms-swift-qwen4/requirements/framework.txt
@@ -473,6 +481,7 @@ soxr==1.2.0
     # via librosa
 starlette==1.10.0
     # via fastapi
+swanlab==0.10.6
 sympy==1.14.0
     # via
     #   onnx-ir
@@ -593,10 +602,13 @@ urllib3==2.8.0
     #   requests
 uvicorn==0.55.0
     # via -r code/wmLLM/environments/swift/../../../ms-swift-qwen4/requirements/framework.txt
+watchdog==7.1.1
+wcwidth==0.9.6
 werkzeug==3.1.9
     # via tensorboard
 wheel==0.48.0
     # via -r code/wmLLM/environments/swift/requirements-fp8.in
+wrapt==2.5.2
 xgrammar==0.2.9
     # via -r code/wmLLM/environments/swift/requirements-qwen4.lock
 xxhash==4.1.0

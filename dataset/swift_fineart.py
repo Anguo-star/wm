@@ -6,12 +6,13 @@ from functools import partial
 from itertools import islice
 from pathlib import Path
 
-from datasets import Dataset, Features, IterableDataset, Value
+from datasets import Dataset, IterableDataset
 from swift.dataset import DatasetMeta, register_dataset
 from swift.dataset.loader import DatasetLoader
 from swift.utils import safe_ddp_context
 
 from dataset.fineart_fast import FineARTFastDataset, _has_progress
+from dataset.swift_format import SWIFT_MULTIMODAL_FEATURES, swift_images
 
 
 def map_data_path(path: Path, data_root: Path) -> Path:
@@ -71,7 +72,9 @@ def iter_rows(shards, data_root, require_progress, position_unit, limit):
                 pending_shards = len(shards) - offset
                 records = islice(records, max(1, (remaining + pending_shards - 1) // pending_shards))
             for record in records:
-                yield renderer.render(record)
+                example = renderer.render(record)
+                example["images"] = swift_images(example["images"])
+                yield example
                 if remaining is not None:
                     remaining -= 1
 
@@ -81,9 +84,11 @@ class FineARTLoader(DatasetLoader):
         validation = dataset_meta.dataset_name == "wm-fineart-val"
         data_root = Path(os.environ["WM_DATA_ROOT"])
         groups_dir = Path(os.environ["FINEART_GROUPS_DIR"])
-        limit = int(os.environ["FINEART_VAL_SAMPLES" if validation else "FINEART_TRAIN_SAMPLES"])
-        if limit < 0:
-            raise ValueError("FineART sample limits must be nonnegative")
+        default_limit = int(os.environ["FINEART_VAL_SAMPLES" if validation else "FINEART_TRAIN_SAMPLES"])
+        sample_size = getattr(dataset_syntax, "dataset_sample", None)
+        limit = default_limit if sample_size is None else sample_size
+        if limit < 0 or sample_size == 0:
+            raise ValueError("FineART environment limits must be nonnegative and #sample_size must be positive")
         shards = read_shards(groups_dir, data_root, validation)
         kwargs = dict(
             # A list is split into independent generators by datasets. Keep a
@@ -94,15 +99,13 @@ class FineARTLoader(DatasetLoader):
             position_unit=os.environ["FINEART_POSITION_UNIT"],
             limit=limit or None,
         )
-        features = Features({
-            "messages": [{"role": Value("string"), "content": Value("string")}],
-            "images": [Value("string")],
-        })
         if self.streaming:
-            return IterableDataset.from_generator(iter_rows, gen_kwargs=kwargs, features=features)
+            return IterableDataset.from_generator(
+                iter_rows, gen_kwargs=kwargs, features=SWIFT_MULTIMODAL_FEATURES,
+            )
         with safe_ddp_context(None, True):
             return Dataset.from_generator(
-                iter_rows, gen_kwargs=kwargs, features=features,
+                iter_rows, gen_kwargs=kwargs, features=SWIFT_MULTIMODAL_FEATURES,
                 num_proc=1 if limit else self.num_proc,
             )
 

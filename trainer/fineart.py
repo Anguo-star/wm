@@ -45,6 +45,8 @@ OVERRIDES = {
     "STREAMING": ("streaming", "streaming"),
     "SEED": ("seed", "seed"),
     "REPORT_TO": ("report_to", "report_to"),
+    "SWANLAB_PROJECT": ("swanlab_project", "swanlab_project"),
+    "SWANLAB_EXP_NAME": ("swanlab_exp_name", "swanlab_exp_name"),
     "DEEPSPEED": ("deepspeed", None),
     "LOSS_TYPE": ("loss_type", None),
     "TENSOR_MODEL_PARALLEL_SIZE": (None, "tensor_model_parallel_size"),
@@ -53,7 +55,8 @@ OVERRIDES = {
     "EXPERT_MODEL_PARALLEL_SIZE": (None, "expert_model_parallel_size"),
 }
 SETTINGS = OVERRIDES.keys() | {
-    "MODEL_DIR", "SAVE_DIR", "TRAIN_JSONL", "VAL_JSONL", "WM_DATA_ROOT", "FINEART_GROUPS_DIR",
+    "MODEL_DIR", "SAVE_DIR", "TRAIN_JSONL", "VAL_JSONL", "TRAIN_DATASETS", "VAL_DATASETS",
+    "WM_DATA_ROOT", "FINEART_GROUPS_DIR", "HONEY_DATA_ROOT",
     "FINEART_VAL_GROUP", "FINEART_TRAIN_SAMPLES", "FINEART_VAL_SAMPLES", "FINEART_REQUIRE_PROGRESS",
     "FINEART_POSITION_UNIT", "TRAIN_CONFIG", "TRAIN_BACKEND", "TRAIN_PRECISION", "FP8_FORMAT",
     "FP8_RECIPE", "NUM_LOSS_WEIGHT", "SWIFT_DIR", "WM_SWIFT_OVERLAY", "IMAGE_MAX_TOKEN_NUM", "OMP_NUM_THREADS",
@@ -70,6 +73,8 @@ def fail(message, code=1):
 
 
 def read_options(argv, env):
+    if any(arg.split("=", 1)[0] in {"--SWANLAB_API_KEY", "--swanlab_api_key"} for arg in argv):
+        fail("Set SWANLAB_API_KEY as a secret environment variable.", 2)
     dry_run = False
     swift_args = []
     remaining = iter(argv)
@@ -105,8 +110,25 @@ def require_file(path, description="file"):
     return path.resolve()
 
 
+def resolve_dataset_paths(sources):
+    resolved = []
+    for source in sources:
+        name, separator, count = source.partition("#")
+        path = Path(name)
+        resolved.append(f"{path.resolve()}{separator}{count}" if path.is_file() else source)
+    return resolved
+
+
 def dataset_arguments(env, root):
+    try:
+        train_sources = shlex.split(env.get("TRAIN_DATASETS", ""))
+        val_sources = shlex.split(env.get("VAL_DATASETS", ""))
+    except ValueError as error:
+        fail(f"Invalid TRAIN_DATASETS or VAL_DATASETS: {error}", 2)
+
     if env.get("TRAIN_JSONL") or env.get("VAL_JSONL"):
+        if train_sources or val_sources:
+            fail("Use TRAIN_DATASETS and VAL_DATASETS in place of TRAIN_JSONL and VAL_JSONL for a dataset mix.", 2)
         for name in ("TRAIN_JSONL", "VAL_JSONL"):
             if not env.get(name):
                 fail(f"Set {name} when using prepared Swift JSONL")
@@ -114,19 +136,34 @@ def dataset_arguments(env, root):
         val = require_file(Path(env["VAL_JSONL"]))
         if train.samefile(val):
             fail("TRAIN_JSONL and VAL_JSONL must be separate splits.", 2)
-        return ["--dataset", str(train), "--val_dataset", str(val)], []
+        train_sources, val_sources = [str(train)], [str(val)]
 
-    default_groups = Path(env["WM_DATA_ROOT"]) / "processed/llm_wm/fineart_file_groups_7"
-    groups = Path(env.get("FINEART_GROUPS_DIR") or default_groups).resolve()
-    require_file(groups / "groups.json", "FineART group plan")
-    env["FINEART_GROUPS_DIR"] = str(groups)
-    for name, value in {
-        "FINEART_TRAIN_SAMPLES": "0", "FINEART_VAL_SAMPLES": "128",
-        "FINEART_REQUIRE_PROGRESS": "false", "FINEART_POSITION_UNIT": "cm",
-    }.items():
-        env[name] = env.get(name) or value
-    args = ["--dataset", "wm-fineart-train", "--val_dataset", "wm-fineart-val"]
-    return args, [str(root / "dataset/swift_fineart.py")]
+    train_sources = resolve_dataset_paths(train_sources or ["wm-fineart-train"])
+    val_sources = resolve_dataset_paths(val_sources or ["wm-fineart-val"])
+    source_names = {source.split("#", 1)[0] for source in train_sources + val_sources}
+    data_root = Path(env["WM_DATA_ROOT"])
+    plugins = []
+    if source_names & {"wm-fineart-train", "wm-fineart-val"}:
+        default_groups = data_root / "processed/llm_wm/fineart_file_groups_7"
+        groups = Path(env.get("FINEART_GROUPS_DIR") or default_groups).resolve()
+        require_file(groups / "groups.json", "FineART group plan")
+        env["FINEART_GROUPS_DIR"] = str(groups)
+        for name, value in {
+            "FINEART_TRAIN_SAMPLES": "0", "FINEART_VAL_SAMPLES": "128",
+            "FINEART_REQUIRE_PROGRESS": "false", "FINEART_POSITION_UNIT": "cm",
+        }.items():
+            env[name] = env.get(name) or value
+        plugins.append(str(root / "dataset/swift_fineart.py"))
+    if "wm-honey-vqa" in source_names:
+        env["HONEY_DATA_ROOT"] = str(Path(env.get("HONEY_DATA_ROOT") or
+                                         data_root / "HoneyDataV2/Honey-Data-V2").resolve())
+        plugins.append(str(root / "dataset/swift_honeydata.py"))
+    prepared = sorted(name for name in source_names if Path(name).suffix.lower() in {".jsonl", ".parquet"}
+                      and Path(name).is_file())
+    if prepared:
+        env["WM_SWIFT_PREPARED_FILES"] = json.dumps(prepared)
+        plugins.append(str(root / "dataset/swift_prepared.py"))
+    return ["--dataset", *train_sources, "--val_dataset", *val_sources], plugins
 
 
 def swift_runtime(env, root, model_type):
@@ -237,6 +274,9 @@ def build_launch(env, swift_args):
             if flag is None:
                 fail(f"{name} is not supported by TRAIN_BACKEND={backend}.", 2)
             args.extend([f"--{flag}", value])
+    # Swift passes these through its callback arguments. The SDK also reads these names from the environment.
+    env.pop("SWANLAB_PROJECT", None)
+    env.pop("SWANLAB_EXP_NAME", None)
     if backend == "swift":
         fp8_flags = swift_flags & {"--fp8", "--fp8_format", "--fp8_recipe", "--fp8_param_gather"}
         if fp8_flags:

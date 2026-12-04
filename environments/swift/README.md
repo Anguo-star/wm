@@ -73,7 +73,8 @@ bash scripts/setup_swift_env.sh --offline --fp8   # 独立 Megatron-SWIFT 环境
 ```
 
 脚本使用共享盘的 `wm_runtime/bin/uv`、`wm_runtime/python` 和 `wm_runtime/offline`。
-它会把依赖缓存解到节点本地临时目录，再用 uv 的断网模式安装。FP8 的 `wheels` 目录
+它会把依赖缓存解到节点本地临时目录，再用 uv 的断网模式安装。两套环境的 SwanLab 依赖由
+`wm_runtime/offline/wheels` 提供。FP8 的 `wheels` 目录
 包含预编译的 Transformer Engine、mcore-bridge 和 FlashAttention。可用 `WM_OFFLINE_DIR` 指向共享的
 `wm_runtime/offline`，并用 `WM_RUNTIME` 把重建结果写入另一目录。
 重复运行 setup 会按 lock 同步环境并重新登记 editable 源码，因此只在构建/修复环境时运行。

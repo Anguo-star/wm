@@ -459,6 +459,7 @@ nvidia-cusparselt-cu12==0.7.1
     # via
     #   -c wm/environments/swift/requirements.lock
     #   torch
+nvidia-ml-py==13.615.71
 nvidia-nccl-cu12==2.27.3
     # via
     #   -c wm/environments/swift/requirements.lock
@@ -486,6 +487,7 @@ opentelemetry-api==1.45.2
     # via
     #   -c wm/environments/swift/requirements.lock
     #   fastapi
+orjson==3.13.0
 oss2==2.19.1
     # via
     #   -c wm/environments/swift/requirements.lock
@@ -546,12 +548,13 @@ pre-commit==4.7.0
     #   -c wm/environments/swift/requirements.lock
     #   -r wm/environments/swift/../../../ms-swift/requirements/tests.txt
     #   -r wm/environments/swift/requirements.in
+prettytable==3.19.0
 propcache==0.5.4
     # via
     #   -c wm/environments/swift/requirements.lock
     #   aiohttp
     #   yarl
-protobuf==7.36.2
+protobuf==6.33.6
     # via
     #   -c wm/environments/swift/requirements.lock
     #   tensorboard
@@ -561,6 +564,7 @@ psutil==7.2.2
     #   accelerate
     #   deepspeed
     #   peft
+pwinput==1.0.3
 py-cpuinfo==9.0.0
     # via
     #   -c wm/environments/swift/requirements.lock
@@ -591,6 +595,8 @@ pydantic-core==2.50.5
     # via
     #   -c wm/environments/swift/requirements.lock
     #   pydantic
+pydantic-settings==2.16.4
+pyecharts==2.1.0
 pyflakes==4.1.0
     # via flake8
 pygments==2.21.0
@@ -602,6 +608,7 @@ pyparsing==3.3.3
     # via
     #   -c wm/environments/swift/requirements.lock
     #   matplotlib
+pyroaring==1.0.3
 pytest==8.4.2
     # via
     #   -c wm/environments/swift/requirements.lock
@@ -616,6 +623,7 @@ python-discovery==1.9.8
     # via
     #   -c wm/environments/swift/requirements.lock
     #   virtualenv
+python-dotenv==1.2.4
 pyyaml==6.0.4
     # via
     #   -c wm/environments/swift/requirements.lock
@@ -720,6 +728,7 @@ starlette==1.10.0
     # via
     #   -c wm/environments/swift/requirements.lock
     #   fastapi
+swanlab==0.10.6
 sympy==1.14.0
     # via
     #   -c wm/environments/swift/requirements.lock
@@ -846,6 +855,8 @@ virtualenv==21.15.14
     # via
     #   -c wm/environments/swift/requirements.lock
     #   pre-commit
+watchdog==7.1.1
+wcwidth==0.9.6
 werkzeug==3.1.9
     # via
     #   -c wm/environments/swift/requirements.lock
@@ -854,6 +865,7 @@ wheel==0.48.0
     # via
     #   -c wm/environments/swift/requirements.lock
     #   -r wm/environments/swift/requirements.in
+wrapt==2.5.2
 xxhash==4.1.0
     # via
     #   -c wm/environments/swift/requirements.lock

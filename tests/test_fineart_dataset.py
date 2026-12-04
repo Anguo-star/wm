@@ -162,3 +162,48 @@ def test_swift_sample_limit_applies_across_all_shards(tmp_path, monkeypatch, rec
 
     meta = SimpleNamespace(dataset_name="wm-fineart-train")
     assert len(swift_fineart.FineARTLoader(num_proc=1).load(None, meta)) == 2
+
+
+def test_swift_blends_fineart_honey_and_jsonl(tmp_path, monkeypatch, records):
+    datasets = pytest.importorskip("datasets")
+    arrow = pytest.importorskip("pyarrow")
+    parquet = pytest.importorskip("pyarrow.parquet")
+    pytest.importorskip("swift")
+    from dataset import swift_fineart, swift_honeydata  # noqa: F401
+    from swift.dataset import load_dataset
+
+    fineart = tmp_path / "fineart.jsonl"
+    fineart.write_text("".join(json.dumps(row) + "\n" for row in records))
+    fineart.with_name("system_prompt.txt").write_text(records[0]["messages"][0]["content"])
+    monkeypatch.setattr(swift_fineart, "read_shards", lambda *args: [(str(fineart), 0, 0)])
+    monkeypatch.setattr(datasets.config, "HF_DATASETS_CACHE", tmp_path / "cache")
+    for key, value in {
+        "WM_DATA_ROOT": str(tmp_path), "FINEART_GROUPS_DIR": str(tmp_path),
+        "FINEART_TRAIN_SAMPLES": "0", "FINEART_POSITION_UNIT": "cm",
+        "FINEART_REQUIRE_PROGRESS": "false", "HONEY_DATA_ROOT": str(tmp_path / "honey"),
+    }.items():
+        monkeypatch.setenv(key, value)
+
+    honey = tmp_path / "honey/train-00000.parquet"
+    honey.parent.mkdir()
+    parquet.write_table(arrow.Table.from_pylist([{
+        "images": [{"bytes": b"image", "path": "image.jpg"}],
+        "data": [{"messages": [
+            {"from": "human", "value": "<image>What color is it?"},
+            {"from": "gpt", "value": "Blue."},
+        ]}],
+    }]), honey)
+    extra = tmp_path / "extra.jsonl"
+    extra.write_text(json.dumps({"messages": [
+        {"role": "user", "content": "Say hello."}, {"role": "assistant", "content": "Hello."},
+    ]}) + "\n")
+    monkeypatch.setenv("WM_SWIFT_PREPARED_FILES", json.dumps([str(extra)]))
+    from dataset import swift_prepared  # noqa: F401
+
+    dataset, _ = load_dataset(["wm-fineart-train#1", "wm-honey-vqa#1", str(extra)],
+                              shuffle=False, num_proc=1, load_from_cache_file=False)
+    assert len(dataset) == 3
+    assert dataset[0]["images"][0] == {"path": records[0]["images"][0], "bytes": None}
+    assert dataset[1]["images"] == [{"bytes": b"image", "path": None}]
+    assert dataset[1]["messages"][-1] == {"role": "assistant", "content": "Blue."}
+    assert not dataset[2].get("images")

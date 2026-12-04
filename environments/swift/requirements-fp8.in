@@ -21,6 +21,7 @@ ninja
 packaging
 pybind11
 tensorboard
+swanlab==0.10.6
 # Official Qwen4 MoE support commit a5597f095ec0e4bb6ebb6ac2cbf61241fdfaee96.
 mcore-bridge==1.8.0.dev0+a5597f0
 megatron-core==0.20.0

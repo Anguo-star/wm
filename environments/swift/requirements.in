@@ -22,3 +22,4 @@ ninja
 packaging
 pytest>=8,<9
 pre-commit>=4,<5
+swanlab==0.10.6

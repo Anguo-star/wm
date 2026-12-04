@@ -49,6 +49,9 @@ python_version=3.11.14
 lock=requirements.lock
 input=requirements.in
 sync_options=(--torch-backend cu126 --link-mode copy)
+if [[ -d "$offline_dir/wheels" ]]; then
+    sync_options+=(--find-links "$offline_dir/wheels")
+fi
 if [[ $profile == fp8 ]]; then
     python_version=3.12.14
     lock=requirements-fp8.lock
