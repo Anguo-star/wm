@@ -81,7 +81,7 @@ def iter_rows(shards, data_root, require_progress, position_unit, limit):
 
 class FineARTLoader(DatasetLoader):
     def load(self, dataset_syntax, dataset_meta, *, use_hf=None):
-        validation = dataset_meta.dataset_name == "wm-fineart-val"
+        validation = dataset_meta.dataset_name == "fineart_val"
         data_root = Path(os.environ["WM_DATA_ROOT"])
         groups_dir = Path(os.environ["FINEART_GROUPS_DIR"])
         default_limit = int(os.environ["FINEART_VAL_SAMPLES" if validation else "FINEART_TRAIN_SAMPLES"])
@@ -110,6 +110,6 @@ class FineARTLoader(DatasetLoader):
             )
 
 
-for name in ("wm-fineart-train", "wm-fineart-val"):
+for name in ("fineart_train", "fineart_val"):
     register_dataset(DatasetMeta(dataset_name=name, ms_dataset_id=name, hf_dataset_id=name,
                                  loader=FineARTLoader))

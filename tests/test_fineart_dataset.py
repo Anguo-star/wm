@@ -160,7 +160,7 @@ def test_swift_sample_limit_applies_across_all_shards(tmp_path, monkeypatch, rec
     }.items():
         monkeypatch.setenv(key, value)
 
-    meta = SimpleNamespace(dataset_name="wm-fineart-train")
+    meta = SimpleNamespace(dataset_name="fineart_train")
     assert len(swift_fineart.FineARTLoader(num_proc=1).load(None, meta)) == 2
 
 
@@ -200,7 +200,7 @@ def test_swift_blends_fineart_honey_and_jsonl(tmp_path, monkeypatch, records):
     monkeypatch.setenv("WM_SWIFT_PREPARED_FILES", json.dumps([str(extra)]))
     from dataset import swift_prepared  # noqa: F401
 
-    dataset, _ = load_dataset(["wm-fineart-train#1", "wm-honey-vqa#1", str(extra)],
+    dataset, _ = load_dataset(["fineart_train#1", "honey_vqa#1", str(extra)],
                               shuffle=False, num_proc=1, load_from_cache_file=False)
     assert len(dataset) == 3
     assert dataset[0]["images"][0] == {"path": records[0]["images"][0], "bytes": None}

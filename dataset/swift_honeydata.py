@@ -59,5 +59,5 @@ class HoneyVQALoader(DatasetLoader):
             )
 
 
-register_dataset(DatasetMeta(dataset_name="wm-honey-vqa", ms_dataset_id="wm-honey-vqa",
-                             hf_dataset_id="wm-honey-vqa", loader=HoneyVQALoader))
+register_dataset(DatasetMeta(dataset_name="honey_vqa", ms_dataset_id="honey_vqa",
+                             hf_dataset_id="honey_vqa", loader=HoneyVQALoader))

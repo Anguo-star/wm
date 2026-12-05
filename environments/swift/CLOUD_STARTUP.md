@@ -41,21 +41,21 @@ Swift 根据权重识别模型类型和模板。Dataset 默认读 `wm_share/data
 
 ### 混合训练数据
 
-`TRAIN_DATASETS` 和 `VAL_DATASETS` 分别传入空格分隔的数据源。默认使用 `wm-fineart-train` 和
-`wm-fineart-val`，也可以传已注册的 Swift 数据集或已整理成 Swift 格式的本地文件。数据源后缀
+`TRAIN_DATASETS` 和 `VAL_DATASETS` 分别传入逗号分隔的数据源。云端可直接填写整串值，省略引号和空格。
+默认使用 `fineart_train` 和 `fineart_val`，也可以传已注册的 Swift 数据集或已整理成 Swift 格式的本地文件。数据源后缀
 `#数量` 用于设置该源的样本数。下面是 FineART 和 Honey-Data-V2 小批量联合训练的参数。
 
 ```text
---TRAIN_DATASETS='wm-fineart-train#20000 wm-honey-vqa#2000'
---VAL_DATASETS='wm-fineart-val'
+--TRAIN_DATASETS=fineart_train#20000,honey_vqa#2000
+--VAL_DATASETS=fineart_val
 ```
 
-`wm-honey-vqa` 直接读取本地 Parquet 中的问答和内嵌图片。`HONEY_DATA_ROOT` 默认是
+`honey_vqa` 直接读取本地 Parquet 中的问答和内嵌图片。`HONEY_DATA_ROOT` 默认是
 `$WM_DATA_ROOT/HoneyDataV2/Honey-Data-V2`，可以指定分类或子集目录。已有其他 Swift JSONL 时，
 把文件路径追加到相应的数据源列表。用单独的验证文件或留出组填写 `VAL_DATASETS`。
 
-默认由 Swift 合并和打乱数据。需要按概率抽取各个源时，可用 Swift 的 `--interleave_prob` 和
-`--stopping_strategy`。`first_exhausted` 在任一来源用完时结束，`all_exhausted` 会重复已经用完的来源。
+默认由 Swift 合并和打乱数据。需要按概率抽取各个源时，可传 `--INTERLEAVE_PROB=0.8,0.2`，概率顺序与
+`TRAIN_DATASETS` 一致。`--STOPPING_STRATEGY=first_exhausted` 在任一来源用完时结束，`all_exhausted` 会重复已经用完的来源。
 对齐按监督 token 统计的数据配方时，先根据实际输出长度换算各数据源的样本数。
 
 ### SwanLab 实验记录
@@ -63,11 +63,13 @@ Swift 根据权重识别模型类型和模板。Dataset 默认读 `wm_share/data
 通过云平台的密钥变量注入 `SWANLAB_API_KEY`。训练参数只传后端名称、项目名和实验名。
 
 ```text
---REPORT_TO=swanlab --SWANLAB_PROJECT=wmLLM --SWANLAB_EXP_NAME=fineart-27b-fp8
+--LOG_BACKEND=swanlab
+--SWANLAB_PROJECT=wmLLM
+--SWANLAB_EXP_NAME=fineart_27b_fp8
 ```
 
 入口使用 Swift 原生 SwanLab 回调。两个离线训练环境都包含 SDK，实时上传需要训练节点能访问 SwanLab。
-同时需要 TensorBoard 时，可传原生选项 `--report_to tensorboard swanlab`。
+同时记录 TensorBoard 和 SwanLab 时，传 `--LOG_BACKEND=tensorboard,swanlab`。
 
 ### 训练参数与默认值
 
@@ -93,7 +95,8 @@ Swift 根据轮数计算训练步数。
 可传 `--SAVE_INTERVAL=500 --EVAL_INTERVAL=100`，每完成 500 次参数更新保存一次，每完成 100 次验证一次。
 可用 `bash scripts/run_train.sh --TRAINER=fineart --help` 查看任务变量，Swift 原生参数继续透传。
 `TRAIN_PRECISION=fp8` 选择 Megatron-SWIFT 的 FP8 混合精度，默认 `FP8_FORMAT=hybrid`、
-`FP8_RECIPE=delayed`。入口会选择共享盘的 `wm_runtime/envs/swift-fp8-py312`。可用 `WM_VENV`
+`FP8_RECIPE=delayed`。入口会选择共享盘的 `wm_runtime/envs/swift-fp8-py312`。指定
+`--TRAIN_BACKEND=megatron --TRAIN_PRECISION=bf16` 也会使用同一套环境。可用 `WM_VENV`
 指定其他兼容环境。设置 `WM_SWIFT_PROFILE=fp8` 并传 `--startup-check` 可先运行单卡 FP8
 前向和反向检查。默认注意力后端为 FlashAttention，离线包包含匹配 PyTorch 2.8 和 CUDA 12
 的官方 wheel。环境重建命令见 [离线安装](README.md#首次安装--显式重建)。
